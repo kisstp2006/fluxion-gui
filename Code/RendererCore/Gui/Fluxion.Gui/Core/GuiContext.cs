@@ -105,6 +105,8 @@ public sealed partial class GuiContext : IDisposable
 
     internal GuiList<int> TabShrinkOrder { get; } = new();
 
+    internal GuiList<(GuiFont Font, float Size)> FontStack { get; } = new();
+
     internal uint[] PackedColors { get; } = new uint[(int)GuiCol.Count];
 
     internal float[] FramerateHistory { get; } = new float[FramerateSamples];
@@ -152,6 +154,7 @@ public sealed partial class GuiContext : IDisposable
         TabBars.Dispose();
         CurrentTabBarStack.Dispose();
         TabShrinkOrder.Dispose();
+        FontStack.Dispose();
         InputTextState.Dispose();
         BackgroundDrawList.Dispose();
         ForegroundDrawList.Dispose();

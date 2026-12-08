@@ -10,6 +10,9 @@ public sealed partial class GuiFont : IDisposable
     private readonly GuiList<GuiFontGlyph> _glyphs = new();
     private readonly short[] _directLookup = new short[MaxDirectCharacter];
     private readonly GuiMap<char, int> _otherLookup = new();
+    private readonly GuiList<(GuiFontSource Source, GuiFontConfig Config, float Size)> _sources = new();
+    private readonly GuiList<char> _requestedCharacters = new();
+    private readonly GuiMap<char, bool> _checkedCharacters = new();
     private int _fallbackIndex = -1;
 
     internal GuiFont(GuiFontAtlas atlas, GuiFontSource source, float size)
@@ -42,11 +45,40 @@ public sealed partial class GuiFont : IDisposable
     /// <summary>The number of glyphs.</summary>
     public int GlyphCount => _glyphs.Count;
 
-    /// <summary>The glyph of the character, or the fallback glyph.</summary>
+    /// <summary>
+    /// The glyph of the character, or the fallback glyph. A character that a source of the font has but the atlas does not is requested, and the
+    /// next <see cref="Gui.NewFrame"/> builds the atlas with it.
+    /// </summary>
     public ref readonly GuiFontGlyph FindGlyph(char character)
     {
         var index = FindGlyphIndex(character);
-        return ref _glyphs[index >= 0 ? index : _fallbackIndex];
+        if (index >= 0)
+            return ref _glyphs[index];
+        RequestGlyph(character);
+        return ref _glyphs[_fallbackIndex];
+    }
+
+    /// <summary>True when the atlas has a glyph for the character in this font.</summary>
+    public bool HasGlyph(char character) => FindGlyphIndex(character) >= 0;
+
+    internal GuiList<(GuiFontSource Source, GuiFontConfig Config, float Size)> Sources => _sources;
+
+    internal ReadOnlySpan<char> RequestedCharacters => _requestedCharacters.AsSpan();
+
+    internal void AddSource(GuiFontSource source, GuiFontConfig config, float size) => _sources.Add((source, config, size));
+
+    private void RequestGlyph(char character)
+    {
+        if (character < ' ' || _checkedCharacters.Contains(character))
+            return;
+        var available = false;
+        foreach (var (source, _, _) in _sources)
+            available |= source.HasCharacter(character);
+        _checkedCharacters.Insert(character, available);
+        if (!available)
+            return;
+        _requestedCharacters.Add(character);
+        ContainerAtlas.HasRequestedGlyphs = true;
     }
 
     /// <summary>The distance to the next character at the size of the font.</summary>
@@ -146,6 +178,9 @@ public sealed partial class GuiFont : IDisposable
     {
         _glyphs.Dispose();
         _otherLookup.Dispose();
+        _sources.Dispose();
+        _requestedCharacters.Dispose();
+        _checkedCharacters.Dispose();
     }
 
     internal void BeginBuild()

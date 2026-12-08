@@ -77,6 +77,9 @@ internal static class Program
         ("TabBar", "Fitting", TabBarTest.Fitting),
         ("DragDrop", "Deliver", DragDropTest.Deliver),
         ("DragDrop", "HoldToOpen", DragDropTest.HoldToOpen),
+        ("Fonts", "PushPop", FontTest.PushPop),
+        ("Fonts", "MergeAndOnDemand", FontTest.MergeAndOnDemand),
+        ("Fonts", "AtlasWidth", FontTest.AtlasWidth),
     ];
 
     private static int Main(string[] filters)

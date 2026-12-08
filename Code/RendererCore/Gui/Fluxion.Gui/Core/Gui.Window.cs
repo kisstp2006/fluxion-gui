@@ -118,7 +118,11 @@ public static partial class Gui
         return !window.SkipItems;
     }
 
-    internal static void SetCurrentWindow(GuiContext context, GuiWindow? window) => context.CurrentWindow = window;
+    internal static void SetCurrentWindow(GuiContext context, GuiWindow? window)
+    {
+        context.CurrentWindow = window;
+        UpdateFontSize(context);
+    }
 
     private static GuiWindow CreateWindow(GuiContext context, string name, uint id)
     {

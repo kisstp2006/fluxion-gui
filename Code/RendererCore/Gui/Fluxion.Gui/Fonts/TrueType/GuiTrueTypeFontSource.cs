@@ -50,6 +50,9 @@ public sealed class GuiTrueTypeFontSource : GuiFontSource
     }
 
     /// <inheritdoc/>
+    public override bool HasCharacter(char character) => _font.FindGlyphIndex(character) != 0 || character == FirstPrintable;
+
+    /// <inheritdoc/>
     public override float GetAscent(float size) => _font.Ascent * _font.GetScaleForPixelHeight(size);
 
     /// <inheritdoc/>

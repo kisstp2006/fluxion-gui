@@ -74,6 +74,9 @@ public sealed class GuiIO
     /// <summary>The scale of all text.</summary>
     public float FontGlobalScale = 1;
 
+    /// <summary>The font of the windows; null uses the first font of the atlas.</summary>
+    public GuiFont? FontDefault;
+
     /// <summary>The longest time in seconds between two clicks of a double click.</summary>
     public float MouseDoubleClickTime = DefaultDoubleClickTime;
 

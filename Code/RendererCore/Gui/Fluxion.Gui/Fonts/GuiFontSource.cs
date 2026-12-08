@@ -25,6 +25,9 @@ public abstract class GuiFontSource
     /// <summary>The distance from the top of a line to the base line at the size.</summary>
     public abstract float GetAscent(float size);
 
+    /// <summary>True when the font has the character.</summary>
+    public virtual bool HasCharacter(char character) => TryGetGlyph(character, NativeSize, out _);
+
     /// <summary>The metrics of a glyph at the size; false when the font does not have the character.</summary>
     public abstract bool TryGetGlyph(char character, float size, out GuiFontSourceGlyph glyph);
 

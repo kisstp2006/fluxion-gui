@@ -11,6 +11,7 @@ public sealed partial class GuiContext
     internal GuiWindow? FallbackWindow;
     internal GuiFont? Font;
     internal float FontSize;
+    internal float FontBaseSize;
 
     internal uint HoveredId;
     internal uint HoveredIdPreviousFrame;

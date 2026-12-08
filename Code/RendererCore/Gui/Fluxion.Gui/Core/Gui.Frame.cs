@@ -17,7 +17,7 @@ public static partial class Gui
         context.Time += io.DeltaTime;
         context.WithinFrameScope = true;
         UpdateFramerate(context);
-        if (!context.FontAtlas.IsBuilt)
+        if (!context.FontAtlas.IsBuilt || context.FontAtlas.HasRequestedGlyphs)
             context.FontAtlas.Build();
         SetupFontAndDrawData(context);
         context.DrawData.Clear();
@@ -174,12 +174,10 @@ public static partial class Gui
     {
         var io = context.IO;
         var style = context.Style;
-        var font = context.FontAtlas.Fonts[0];
-        context.Font = font;
-        context.FontSize = font.FontSize * io.FontGlobalScale * font.Scale;
+        var font = io.FontDefault is { } chosen && chosen.ContainerAtlas == context.FontAtlas ? chosen : context.FontAtlas.Fonts[0];
+        context.FontStack.Clear();
+        SetCurrentFont(context, font, font.FontSize * font.Scale * io.FontGlobalScale);
         var shared = context.DrawListSharedData;
-        shared.Font = font;
-        shared.FontSize = context.FontSize;
         shared.TexUvWhitePixel = context.FontAtlas.TexUvWhitePixel;
         shared.ClipRectFullscreen = new Vector4(0, 0, io.DisplaySize.X, io.DisplaySize.Y);
         shared.CurveTessellationTol = style.CurveTessellationTol;

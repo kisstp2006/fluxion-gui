@@ -70,6 +70,7 @@ internal sealed class GuiWindow : IDisposable
     public bool IsFallbackWindow;
     public bool WriteAccessed;
     public bool HasCloseButton;
+    public float FontWindowScale = 1;
     public int HiddenFrames;
     public int AutoFitFramesX;
     public int AutoFitFramesY;
