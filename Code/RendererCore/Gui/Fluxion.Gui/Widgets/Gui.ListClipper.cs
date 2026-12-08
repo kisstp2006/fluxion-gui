@@ -33,12 +33,20 @@ public static partial class Gui
         return (context.CurrentWindow!.DC.CursorPos.Y - startY) / rows;
     }
 
-    /// <summary>The span of the display the current window shows, in pixels.</summary>
-    internal static (float Min, float Max) ListClipperVisibleRange()
+    /// <summary>
+    /// The span of the display the current window shows, in pixels; while navigation scores the items of the window, also the span of the item it
+    /// moves from, which the clipper declares with a row on each side so that the move finds the next row.
+    /// </summary>
+    internal static (float Min, float Max, float NavMin, float NavMax) ListClipperVisibleRange()
     {
         var context = Context;
-        var clip = context.CurrentTable is { } table ? table.BackupClipRect : context.CurrentWindow!.ClipRect;
-        return (clip.Min.Y, clip.Max.Y);
+        var window = context.CurrentWindow!;
+        var clip = context.CurrentTable is { } table ? table.BackupClipRect : window.ClipRect;
+        if (!context.NavMoveScoringItems || context.NavWindow != window || context.NavLayer != GuiNavLayer.Main)
+            return (clip.Min.Y, clip.Max.Y, float.NaN, float.NaN);
+        var start = window.DC.CursorStartPos.Y;
+        var rect = context.NavScoringRectRel;
+        return (clip.Min.Y, clip.Max.Y, rect.Min.Y + start, rect.Max.Y + start);
     }
 
     /// <summary>Moves the cursor, or the next row of a table, to a row of a clipper.</summary>

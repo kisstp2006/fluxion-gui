@@ -51,21 +51,24 @@ public static partial class Gui
         var frame = new GuiRect(window.DC.CursorPos, window.DC.CursorPos + size);
         var total = new GuiRect(frame.Min, frame.Max + new Vector2(labelSize.X > 0 ? style.ItemInnerSpacing.X + labelSize.X : 0, 0));
         ItemSize(total, style.FramePadding.Y);
-        if (!ItemAdd(total, id))
+        if (!ItemAdd(total, id, GuiItemFlags.Inputable))
             return false;
         var hovered = ItemHoverable(frame, id);
         if (hovered)
             context.MouseCursor = GuiMouseCursor.TextInput;
         var state = context.InputTextState;
-        var focusRequested = RegisterFocusable(id);
+        var navActivated = context.NavActivateId == id && (context.NavActivateFlags & (GuiActivateFlags.PreferInput | GuiActivateFlags.PreferTweak)) != 0;
         var clicked = hovered && IsMouseClicked(GuiMouseButton.Left);
         var selectedAll = false;
-        if ((focusRequested || clicked) && (context.ActiveId != id || state.Id != id))
+        if ((navActivated || clicked) && (context.ActiveId != id || state.Id != id))
         {
             SetActiveID(id, window);
             FocusWindow(window);
+            SetFocusID(id, window);
+            if (navActivated)
+                context.ActiveIdSource = context.NavInputSource;
             state.Begin(id, current, maxLength, multiline);
-            selectedAll = (flags & GuiInputTextFlags.AutoSelectAll) != 0 || focusRequested;
+            selectedAll = (flags & GuiInputTextFlags.AutoSelectAll) != 0 || navActivated;
             if (selectedAll)
                 state.SelectAll();
         }
@@ -77,6 +80,8 @@ public static partial class Gui
             KeepAliveID(id);
             context.ActiveIdUsingKeyboard = true;
             context.ActiveIdAllowOverlap = false;
+            context.ActiveIdUsingNavDirMask |= NavDirMask(false) | (multiline || (flags & GuiInputTextFlags.CallbackHistory) != 0 ? NavDirMask(true) : 0);
+            context.ActiveIdUsingTab |= (flags & (GuiInputTextFlags.AllowTabInput | GuiInputTextFlags.CallbackCompletion)) != 0;
             var inner = new GuiRect(frame.Min + style.FramePadding, frame.Max - style.FramePadding);
             if (IsMouseClicked(GuiMouseButton.Left) && !hovered)
             {
@@ -87,7 +92,8 @@ public static partial class Gui
                 HandleTextMouse(context, state, inner, hovered && !selectedAll, clicked && !selectedAll);
                 var editedBefore = state.Edited;
                 state.Edited = false;
-                HandleTextKeys(context, state, flags, multiline, id, ref enter, callback);
+                if (!navActivated || !context.ActiveIdJustActivated)
+                    HandleTextKeys(context, state, flags, multiline, ref enter, callback);
                 if (callback is not null && (flags & GuiInputTextFlags.CallbackAlways) != 0 && context.ActiveId == id)
                     context.InputTextCallbackData.Invoke(callback, state, GuiInputTextFlags.CallbackAlways, GuiKey.None, flags);
                 edited = state.Edited;
@@ -127,7 +133,7 @@ public static partial class Gui
             state.MoveCursor(FindTextPosition(context, state, local), true);
     }
 
-    private static void HandleTextKeys(GuiContext context, GuiInputTextState state, GuiInputTextFlags flags, bool multiline, uint id, ref bool enter, GuiInputTextCallback? callback)
+    private static void HandleTextKeys(GuiContext context, GuiInputTextState state, GuiInputTextFlags flags, bool multiline, ref bool enter, GuiInputTextCallback? callback)
     {
         var io = context.IO;
         var readOnly = (flags & GuiInputTextFlags.ReadOnly) != 0;
@@ -195,12 +201,7 @@ public static partial class Gui
         }
 
         if (IsKeyPressed(GuiKey.Tab) && (flags & GuiInputTextFlags.AllowTabInput) == 0)
-        {
-            context.TabFocusSourceId = id;
-            context.TabFocusBackward = shift;
-            ClearActiveID();
             return;
-        }
 
         if (IsKeyPressed(GuiKey.Tab) && !readOnly)
             InsertFiltered(state, "\t", flags);

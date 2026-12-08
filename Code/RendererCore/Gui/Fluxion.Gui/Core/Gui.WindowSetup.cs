@@ -197,6 +197,8 @@ public static partial class Gui
         var style = context.Style;
         var dc = window.DC;
         dc.Reset();
+        window.NavLayersActiveMask = window.NavLayersActiveMaskNext;
+        window.NavLayersActiveMaskNext = 0;
         dc.Indent = window.WindowPadding.X - window.Scroll.X;
         dc.CursorStartPos = new Vector2(float.Floor(window.Pos.X + dc.Indent), float.Floor(window.Pos.Y + window.TitleBarHeight + window.MenuBarHeight + window.WindowPadding.Y - window.Scroll.Y));
         dc.CursorPos = dc.CursorStartPos;

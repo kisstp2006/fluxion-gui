@@ -17,6 +17,7 @@ public sealed partial class GuiContext : IDisposable
         BackgroundDrawList = new GuiDrawList(DrawListSharedData, "##Background");
         ForegroundDrawList = new GuiDrawList(DrawListSharedData, "##Foreground");
         ModalDimDrawList = new GuiDrawList(DrawListSharedData, "##ModalDim");
+        NavWindowingDimDrawList = new GuiDrawList(DrawListSharedData, "##NavWindowingDim");
         Array.Fill(KeysDownDuration, -1);
         Array.Fill(KeysDownDurationPrev, -1);
         Array.Fill(MouseDownDuration, -1);
@@ -63,6 +64,8 @@ public sealed partial class GuiContext : IDisposable
 
     internal GuiDrawList ModalDimDrawList { get; }
 
+    internal GuiDrawList NavWindowingDimDrawList { get; }
+
     internal GuiList<GuiWindow> Windows { get; } = new();
 
     internal GuiMap<uint, GuiWindow> WindowsById { get; } = new();
@@ -78,8 +81,6 @@ public sealed partial class GuiContext : IDisposable
     internal GuiList<GuiPopupData> OpenPopupStack { get; } = new();
 
     internal GuiList<GuiPopupData> BeginPopupStack { get; } = new();
-
-    internal GuiList<uint> FocusableIds { get; } = new();
 
     internal GuiList<char> TextScratch { get; } = new();
 
@@ -108,6 +109,24 @@ public sealed partial class GuiContext : IDisposable
     internal GuiList<(GuiFont Font, float Size)> FontStack { get; } = new();
 
     internal GuiList<GuiTreeNodeStackData> TreeNodeStack { get; } = new();
+
+    internal GuiList<GuiItemFlags> ItemFlagsStack { get; } = new();
+
+    internal GuiMap<GuiKey, int> KeyRoutingIndex { get; } = new();
+
+    internal GuiList<GuiKeyRoutingData> KeyRoutingTable { get; } = new();
+
+    internal GuiMap<GuiKey, string> KeyChordNames { get; } = new();
+
+    internal GuiList<uint> FocusScopeStack { get; } = new();
+
+    internal uint CurrentFocusScopeId => FocusScopeStack.IsEmpty ? 0 : FocusScopeStack.Last();
+
+    internal GuiList<GuiMultiSelectTempData> MultiSelectTempData { get; } = new();
+
+    internal GuiMap<uint, GuiMultiSelectState> MultiSelectStorage { get; } = new();
+
+    internal GuiBoxSelectState BoxSelectState { get; } = new();
 
     internal uint[] PackedColors { get; } = new uint[(int)GuiCol.Count];
 
@@ -139,7 +158,6 @@ public sealed partial class GuiContext : IDisposable
         GroupStack.Dispose();
         OpenPopupStack.Dispose();
         BeginPopupStack.Dispose();
-        FocusableIds.Dispose();
         TextScratch.Dispose();
         ListBoxLabels.Dispose();
         TablePool.Dispose();
@@ -158,10 +176,20 @@ public sealed partial class GuiContext : IDisposable
         TabShrinkOrder.Dispose();
         FontStack.Dispose();
         TreeNodeStack.Dispose();
+        ItemFlagsStack.Dispose();
+        KeyRoutingIndex.Dispose();
+        KeyRoutingTable.Dispose();
+        KeyChordNames.Dispose();
+        FocusScopeStack.Dispose();
+        foreach (var multiSelect in MultiSelectTempData)
+            multiSelect.IO.Requests.Dispose();
+        MultiSelectTempData.Dispose();
+        MultiSelectStorage.Dispose();
         InputTextState.Dispose();
         BackgroundDrawList.Dispose();
         ForegroundDrawList.Dispose();
         ModalDimDrawList.Dispose();
+        NavWindowingDimDrawList.Dispose();
         DrawData.CmdLists.Dispose();
         IO.InputQueueCharacters.Dispose();
         IO.DisposePreedit();

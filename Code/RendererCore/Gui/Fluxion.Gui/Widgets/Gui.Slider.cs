@@ -164,7 +164,7 @@ public static partial class Gui
         var frame = new GuiRect(window.DC.CursorPos, window.DC.CursorPos + new Vector2(width, labelSize.Y + (style.FramePadding.Y * 2)));
         var total = new GuiRect(frame.Min, frame.Max + new Vector2(labelSize.X > 0 ? style.ItemInnerSpacing.X + labelSize.X : 0, 0));
         ItemSize(total, style.FramePadding.Y);
-        if (!ItemAdd(total, id))
+        if (!ItemAdd(total, id, GuiItemFlags.Inputable))
             return false;
         var changed = SliderCore(context, window, frame, id, ref value, min, max, format, flags, isInteger, false);
         if (labelSize.X > 0)
@@ -203,6 +203,14 @@ public static partial class Gui
                 StartTempInput(context, id);
             SetActiveID(id, window);
             FocusWindow(window);
+            SetFocusID(id, window);
+        }
+        else if (context.NavActivateId == id)
+        {
+            if ((flags & GuiSliderFlags.NoInput) == 0 && IsNavActivatedForInput(context, id))
+                StartTempInput(context, id);
+            else
+                SetActiveIdFromNav(context, id, window, NavDirMask(vertical));
         }
 
         var changed = SliderBehavior(context, frame, id, ref value, min, max, format, flags, isInteger, vertical, out var grab);
@@ -232,7 +240,25 @@ public static partial class Gui
         var usableMin = (vertical ? frame.Min.Y : frame.Min.X) + GrabPadding + (grabSize * Half);
         var logarithmic = (flags & GuiSliderFlags.Logarithmic) != 0 && min > 0 && max > 0;
         var changed = false;
-        if (context.ActiveId == id)
+        if (context.ActiveId == id && context.ActiveIdSource is GuiInputSource.Keyboard or GuiInputSource.Gamepad)
+        {
+            var amount = GetNavTweakPressedAmount(context, vertical) * (vertical ? -1 : 1);
+            if (context.NavActivatePressedId == id && !context.ActiveIdJustActivated)
+            {
+                ClearActiveID();
+            }
+            else if (amount != 0)
+            {
+                var target = NavTweakSliderValue(context, value, min, max, amount, isInteger, logarithmic);
+                target = isInteger ? double.Round(target) : (flags & GuiSliderFlags.NoRoundToFormat) != 0 ? target : GuiFormat.RoundToFormat(format, target);
+                if (target != value)
+                {
+                    value = target;
+                    changed = true;
+                }
+            }
+        }
+        else if (context.ActiveId == id)
         {
             if (context.IO.MouseDown[0])
             {

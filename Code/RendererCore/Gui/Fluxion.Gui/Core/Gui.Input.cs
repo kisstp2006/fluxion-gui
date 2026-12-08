@@ -5,6 +5,9 @@ public static partial class Gui
 {
     private const float LargeDistance = 256000;
 
+    /// <summary>The modifiers of a held key after they changed, which match no chord, so that the key stops repeating as a chord.</summary>
+    private const GuiKey ModifiersChangedWhileHeld = (GuiKey)(-1);
+
     /// <summary>True while the key is held.</summary>
     public static bool IsKeyDown(GuiKey key) => Context.IO.IsKeyDown(key);
 
@@ -143,11 +146,32 @@ public static partial class Gui
             }
         }
 
+        var modifiers = io.KeyMods;
+        var modifiersChanged = modifiers != context.KeyModsPrevious;
+        context.KeyModsPrevious = modifiers;
         for (var key = 0; key < context.KeysDownDuration.Length; ++key)
         {
-            var down = io.IsKeyDown((GuiKey)key);
+            var down = IsKeyDownForDuration(io, (GuiKey)key);
             context.KeysDownDurationPrev[key] = context.KeysDownDuration[key];
+            if (down && context.KeysDownDuration[key] < 0)
+                context.KeysDownModifiers[key] = modifiers;
+            else if (modifiersChanged)
+                context.KeysDownModifiers[key] = ModifiersChangedWhileHeld;
             context.KeysDownDuration[key] = down ? (context.KeysDownDuration[key] < 0 ? 0 : context.KeysDownDuration[key] + io.DeltaTime) : -1;
         }
     }
+
+    /// <summary>A key as a chord reads it: the mouse buttons and the wheel are keys too, and a modifier is held when either of its keys is.</summary>
+    private static bool IsKeyDownForDuration(GuiIO io, GuiKey key) => key switch
+    {
+        < GuiKey.MouseLeft => io.IsKeyDown(key),
+        <= GuiKey.MouseX2 => io.MouseDown[key - GuiKey.MouseLeft],
+        GuiKey.MouseWheelX => io.MouseWheelH != 0,
+        GuiKey.MouseWheelY => io.MouseWheel != 0,
+        GuiKey.ReservedForModCtrl => io.KeyCtrl,
+        GuiKey.ReservedForModShift => io.KeyShift,
+        GuiKey.ReservedForModAlt => io.KeyAlt,
+        GuiKey.ReservedForModSuper => io.KeySuper,
+        _ => io.IsKeyDown(key),
+    };
 }

@@ -22,6 +22,7 @@ public static partial class Gui
         SetupFontAndDrawData(context);
         context.DrawData.Clear();
         UpdateInputs(context);
+        UpdateKeyRoutingTable(context);
         if (context.ActiveId != 0 && context.ActiveIdIsAlive != context.ActiveId && context.ActiveIdPreviousFrame == context.ActiveId)
             ClearActiveID();
         context.ActiveIdPreviousFrame = context.ActiveId;
@@ -42,13 +43,9 @@ public static partial class Gui
         UpdateSettings(context);
         ProcessUndockRequest(context);
         UpdateMovingWindow(context);
+        NavUpdate(context);
         UpdateHoveredWindowAndCaptureFlags(context);
         UpdateMouseWheel(context);
-        if (IsKeyPressed(GuiKey.Escape, false) && !context.OpenPopupStack.IsEmpty && !IsActiveItemInTopPopup(context))
-        {
-            ClosePopupToLevel(context.OpenPopupStack.Count - 1, true);
-            context.KeysDownDuration[(int)GuiKey.Escape] = float.Epsilon;
-        }
         foreach (var window in context.Windows)
         {
             window.WasActive = window.Active;
@@ -59,14 +56,19 @@ public static partial class Gui
         }
 
         context.CurrentWindowStack.Clear();
+        context.FocusScopeStack.Clear();
+        context.CurrentMultiSelect = null;
+        context.MultiSelectTempDataStacked = 0;
         context.BeginPopupStack.Clear();
-        context.FocusableIds.Clear();
+        context.ItemFlagsStack.Clear();
+        context.ItemFlagsCurrent = GuiItemFlags.None;
         context.BeginOrder = 0;
         context.BackgroundDrawList.ResetForNewFrame();
         context.BackgroundDrawList.PushTextureId(context.FontAtlas.TextureId);
         context.ForegroundDrawList.ResetForNewFrame();
         context.ForegroundDrawList.PushTextureId(context.FontAtlas.TextureId);
         context.ModalDimDrawList.ResetForNewFrame();
+        context.NavWindowingDimDrawList.ResetForNewFrame();
         UpdateDockingDrag(context);
         context.NextWindowData.Clear();
         context.NextItemData.Clear();
@@ -96,6 +98,7 @@ public static partial class Gui
             context.IO.SetPlatformImeDataFn?.Invoke(context.PlatformImeData);
         }
 
+        NavUpdateWindowingOverlay(context);
         if (context.FallbackWindow is { } fallback)
         {
             if (!fallback.WriteAccessed)
@@ -108,7 +111,7 @@ public static partial class Gui
         while (!context.StyleVarStack.IsEmpty)
             PopStyleVar();
         UpdateFocusAndPopupsOnClick(context);
-        ResolveTabFocus(context);
+        NavEndFrame(context);
         context.IO.InputQueueCharacters.Clear();
         context.IO.MouseWheel = 0;
         context.IO.MouseWheelH = 0;
@@ -128,17 +131,28 @@ public static partial class Gui
         drawData.Add(context.BackgroundDrawList);
         var windowCount = 0;
         var topModal = GetTopMostModal(context);
+        var windowingTarget = GetNavWindowingRenderTarget(context);
+        var windowingList = context.NavWindowingListWindow;
         for (var layer = 0; layer <= 2; ++layer)
         {
             foreach (var window in context.Windows)
             {
-                if (window.ParentWindow is not null || window.DockIsActive || !window.Active || window.Hidden || GetLayer(window) != layer)
+                if (window.ParentWindow is not null || window.DockIsActive || !window.Active || window.Hidden || GetLayer(window) != layer || window == windowingTarget || window == windowingList)
                     continue;
                 if (window == topModal)
                     drawData.Add(context.ModalDimDrawList);
                 windowCount += AddWindowToDrawData(drawData, window);
             }
         }
+
+        if (windowingTarget is not null)
+        {
+            drawData.Add(context.NavWindowingDimDrawList);
+            windowCount += AddWindowToDrawData(drawData, windowingTarget);
+        }
+
+        if (windowingList is { Active: true, Hidden: false })
+            windowCount += AddWindowToDrawData(drawData, windowingList);
 
         drawData.Add(context.ForegroundDrawList);
         drawData.DisplayPos = Vector2.Zero;
@@ -150,9 +164,6 @@ public static partial class Gui
         context.IO.MetricsRenderIndices = drawData.TotalIdxCount;
         context.IO.MetricsRenderWindows = windowCount;
     }
-
-    private static bool IsActiveItemInTopPopup(GuiContext context) =>
-        context.ActiveId != 0 && context.ActiveIdWindow is { } active && context.OpenPopupStack.Last().Window is { } popup && active.IsChildOf(popup);
 
     private static int GetLayer(GuiWindow window) => (window.Flags & GuiWindowFlags.Tooltip) != 0 ? 2 : (window.Flags & GuiWindowFlags.Popup) != 0 ? 1 : 0;
 

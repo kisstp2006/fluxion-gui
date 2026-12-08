@@ -160,21 +160,47 @@ public static partial class Gui
             buttonFlags |= GuiButtonFlags.PressedOnClick;
         else if ((flags & GuiTreeNodeFlags.OpenOnDoubleClick) != 0)
             buttonFlags |= GuiButtonFlags.PressedOnDoubleClick | GuiButtonFlags.PressedOnClick;
-        var pressed = ButtonBehavior(interact, id, out var hovered, out var held, buttonFlags);
-        if (pressed && !leaf)
+        var selected = (flags & GuiTreeNodeFlags.Selected) != 0;
+        var wasSelected = selected;
+        var isMultiSelect = (context.LastItemFlags & ItemFlagIsMultiSelect) != 0;
+        if (isMultiSelect)
         {
-            var toggle = (flags & GuiTreeNodeFlags.OpenOnArrow) == 0 || arrowHit || context.DragDropHoldJustPressedId == id;
-            if ((flags & GuiTreeNodeFlags.OpenOnDoubleClick) != 0 && !context.MouseDoubleClicked[0] && !arrowHit)
-                toggle = false;
-            if (toggle)
-            {
-                open = !open;
-                window.StateStorage[id] = open ? 1 : 0;
-                context.LastItemStatus |= GuiItemStatusFlags.ToggledOpen;
-            }
+            MultiSelectItemHeader(context, id, ref selected, ref buttonFlags);
+            if (arrowHit)
+                buttonFlags = (buttonFlags | GuiButtonFlags.PressedOnClick) & ~GuiButtonFlags.PressedOnRelease;
         }
 
-        var selected = (flags & GuiTreeNodeFlags.Selected) != 0;
+        var pressed = ButtonBehavior(interact, id, out var hovered, out var held, buttonFlags);
+        var navToggles = context.NavActivateId == id && !isMultiSelect;
+        var toggle = false;
+        if (pressed && !leaf)
+        {
+            var opensOnClick = (flags & (GuiTreeNodeFlags.OpenOnArrow | GuiTreeNodeFlags.OpenOnDoubleClick)) == 0;
+            var doubleClicked = (flags & GuiTreeNodeFlags.OpenOnDoubleClick) != 0 && context.MouseDoubleClicked[(int)GuiMouseButton.Left];
+            toggle = navToggles || opensOnClick || doubleClicked || (arrowHit && !context.NavHighlightItemUnderNav) || context.DragDropHoldJustPressedId == id;
+        }
+
+        if (!leaf && context.NavId == id && context.NavMoveScoringItems && ((context.NavMoveDir == GuiDir.Left && open) || (context.NavMoveDir == GuiDir.Right && !open)))
+        {
+            toggle = true;
+            NavMoveRequestCancel(context);
+        }
+
+        if (toggle)
+        {
+            open = !open;
+            window.StateStorage[id] = open ? 1 : 0;
+            context.LastItemStatus |= GuiItemStatusFlags.ToggledOpen;
+        }
+
+        if (isMultiSelect)
+        {
+            var selectionPressed = pressed && !toggle;
+            MultiSelectItemFooter(context, window, id, ref selected, ref selectionPressed);
+        }
+
+        if (selected != wasSelected)
+            context.LastItemStatus |= GuiItemStatusFlags.ToggledSelection;
         var color = GetColorU32(held && hovered ? GuiCol.HeaderActive : hovered ? GuiCol.HeaderHovered : GuiCol.Header);
         var textColor = GetColorU32(GuiCol.Text);
         if (framed)

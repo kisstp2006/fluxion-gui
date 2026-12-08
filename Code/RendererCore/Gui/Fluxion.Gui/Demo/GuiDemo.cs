@@ -68,6 +68,12 @@ public static partial class GuiDemo
             ShowColorPickers();
         if (Section("Docking"))
             ShowDocking();
+        if (Section("Keyboard and gamepad navigation"))
+            ShowNavigation();
+        if (Section("Shortcuts"))
+            ShowShortcuts();
+        if (Section("Multi-select"))
+            ShowMultiSelect();
         Gui.End();
         ShowDockSpaceWindow();
         if (s_showMetrics)

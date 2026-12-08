@@ -18,6 +18,7 @@ internal sealed class GuiWindowTempData
     public float GroupOffset;
     public int TreeDepth;
     public uint TreeHasStackDataDepthMask;
+    public GuiNavLayer NavLayerCurrent;
     public GuiLayoutType LayoutType;
     public bool MenuBarAppending;
     public Vector2 MenuBarOffset;
@@ -31,6 +32,7 @@ internal sealed class GuiWindowTempData
         (CurrLineSize, PrevLineSize, CurrLineTextBaseOffset, PrevLineTextBaseOffset, IsSameLine) = (Vector2.Zero, Vector2.Zero, 0, 0, false);
         (ColumnsOffset, GroupOffset, TreeDepth, LayoutType, MenuBarAppending, MenuBarOffset, TextWrapPos) = (0, 0, 0, GuiLayoutType.Vertical, false, Vector2.Zero, -1);
         TreeHasStackDataDepthMask = 0;
+        NavLayerCurrent = GuiNavLayer.Main;
         ItemWidthStack.Clear();
         TextWrapPosStack.Clear();
     }

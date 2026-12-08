@@ -3,6 +3,8 @@ namespace Fluxion.Gui;
 
 public static partial class Gui
 {
+    private const string ChildActivationId = "##Child";
+
     /// <summary>
     /// Begins a scrollable region inside the current window; a size component of 0 uses the remaining space, below 0 leaves that much space.
     /// Returns false when the region is not visible; always call <see cref="EndChild"/>.
@@ -22,11 +24,12 @@ public static partial class Gui
         if ((window.Flags & GuiWindowFlags.ChildWindow) == 0 || context.CurrentWindowStack.Count <= 1)
             return;
         var size = window.Size;
+        var navigable = window.NavLayersActiveMask != 0 || window.ScrollMax.Y > 0;
         EndCore(context);
         var parent = context.CurrentWindow!;
         var rect = new GuiRect(parent.DC.CursorPos, parent.DC.CursorPos + size);
         ItemSize(size);
-        ItemAdd(rect, window.ID);
+        ItemAdd(rect, window.ID, navigable ? GuiItemFlags.None : GuiItemFlags.NoNav);
         if (context.HoveredWindow is { } hovered && hovered.IsChildOf(window))
             context.LastItemStatus |= GuiItemStatusFlags.HoveredRect;
     }
@@ -48,6 +51,17 @@ public static partial class Gui
         existing.ChildHasBorder = border;
         var open = true;
         var visible = BeginCore(existing.Name, id, false, ref open, flags);
+        var activationId = HashString(ChildActivationId, id);
+        if (context.ActiveId == activationId)
+            ClearActiveID();
+        if (context.NavActivateId == id && (existing.NavLayersActiveMask != 0 || existing.ScrollMax.Y > 0))
+        {
+            FocusWindow(existing);
+            NavInitWindow(context, existing, false);
+            SetActiveID(activationId, existing);
+            context.ActiveIdSource = context.NavInputSource;
+        }
+
         return visible;
     }
 

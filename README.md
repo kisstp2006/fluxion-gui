@@ -60,17 +60,20 @@ using var renderer = new GuiRhiRenderer(device);
 - **Drag and drop:** typed payloads from any item to any item, previews before delivery, and tree nodes and tabs that open when a payload is held over them.
 - **Tables:** resized, reordered and hidden columns, sorting, frozen rows and columns, scrolling, row backgrounds and borders; and `GuiListClipper`, which runs only the rows that show.
 - **Docking:** windows docked into each other's tabs and splits, a dock space over the display, and `DockBuilder` for laying them out from code.
+- **Navigation:** the keyboard and the gamepad move between items by where they are, Space presses and Enter types, Tab and Shift+Tab go through the fields, Page Up, Page Down, Home and End scroll with the focus, Alt reaches the menu bar, Escape goes back out of popups, menus and child windows, and Ctrl+Tab or the gamepad's left face button switch windows; `SetItemDefaultFocus`, `SetKeyboardFocusHere` and `PushTabStop`.
+- **Shortcuts:** `Shortcut(GuiKey.ModCtrl | GuiKey.S)` is routed to the focused window and its parents, to the active item or to any window, with repeat and exact modifiers; a text field keeps the chords it types and reads itself; `SetNextItemShortcut` activates an item with a chord and can show it in a tooltip; `GetKeyChordName` names a chord for menus.
+- **Multi-select:** `BeginMultiSelect` and `EndMultiSelect` turn clicks with Ctrl and Shift, Shift with the arrows, Ctrl+A, Escape, a click in the void and box-select into requests on any selection, with `GuiSelectionBasicStorage` and `GuiSelectionExternalStorage` to apply them; selectables and tree nodes take part, also in a list clipper.
 - **Settings:** where windows were, the dock layout and the tables' columns, saved to an ini file or to memory and read back.
 - **Drawing:** draw lists of anti-aliased lines, rectangles (rounded and filled), circles, ellipses, triangles, convex and concave polygons, Bézier curves, text and images (rounded and four-cornered), with clip rectangles, textures, callbacks into the renderer and channels that draw layers in their order; one per window, and one behind and one in front of everything.
 - **Fonts:** a TrueType reader and an anti-aliased rasterizer in C#, packing fonts into one atlas with a white pixel for solid shapes; `PushFont` with any size, icon fonts merged into a font, and glyphs added to the atlas when text first uses them.
 - **Customization:** every size and color in `GuiStyle`, pushed and popped for a part of a frame, dark and light schemes; and the functions the widgets are built from (`ItemSize`, `ItemAdd`, `ButtonBehavior`, `GetID`, the draw lists) are public, so a widget of your own is a few lines.
-- **The demo window:** every widget, layout, tabs, drag and drop, fonts, custom drawing, tables, plots and the dock space, in `GuiDemo.ShowDemoWindow`.
+- **The demo window:** every widget, layout, tabs, drag and drop, fonts, custom drawing, tables, plots, the dock space, navigation, shortcuts and multi-select, in `GuiDemo.ShowDemoWindow`.
 
 Colors are a `Vector4` of red, green, blue and alpha from 0 to 1 in sRGB, as Dear ImGui's are, packed into four bytes for the vertices. Labels follow Dear ImGui's rules: what follows `##` is only part of the id, and what follows `###` is the id.
 
 ## What is coming
 
-Keyboard and gamepad navigation, multi-select and shortcuts, the tools windows (metrics, the id stack, a style editor, themes saved as JSON) and windows that leave the main one for their own.
+The tools windows (metrics, the id stack, a style editor, themes saved as JSON) and windows that leave the main one for their own.
 
 ## Tests and bench
 
@@ -80,7 +83,7 @@ zig build test-aot      # compiled ahead of time with NativeAOT
 zig build bench         # frames of the UI, ahead of time [-- --out gui.json]
 ```
 
-Zig fetches Fluxion RHI, Fluxion Shader and Fluxion Platform, builds their shared libraries and hands them to dotnet. The tests drive contexts with a fixed time step and the mouse and keyboard input they make up, and check where things are and what they do: ids and layout, every widget, windows, popups and menus, tables and the list clipper, text input, settings, docking and the draw lists. The platform backend is fed made up events; the renderer draws on a device that draws nothing and on Direct3D 11's software rasterizer, read back to the pixel. The demo window is run for hundreds of frames, which must allocate nothing.
+Zig fetches Fluxion RHI, Fluxion Shader and Fluxion Platform, builds their shared libraries and hands them to dotnet. The tests drive contexts with a fixed time step and the mouse and keyboard input they make up, and check where things are and what they do: ids and layout, every widget, windows, popups and menus, tables and the list clipper, text input, settings, docking, keyboard and gamepad navigation, shortcuts, multi-select and the draw lists. The platform backend is fed made up events; the renderer draws on a device that draws nothing and on Direct3D 11's software rasterizer, read back to the pixel. The demo window is run for hundreds of frames, which must allocate nothing.
 
 ## License
 

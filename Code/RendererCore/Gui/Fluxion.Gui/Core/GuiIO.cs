@@ -166,6 +166,12 @@ public sealed class GuiIO
     /// <summary>True while a text field is active, for example to show an on-screen keyboard.</summary>
     public bool WantTextInput { get; internal set; }
 
+    /// <summary>True when keyboard or gamepad navigation is on and a window that takes it has the focus.</summary>
+    public bool NavActive { get; internal set; }
+
+    /// <summary>True when the rectangle of keyboard or gamepad navigation shows, or Ctrl+Tab is choosing a window.</summary>
+    public bool NavVisible { get; internal set; }
+
     /// <summary>
     /// Set when the settings changed and <see cref="IniFilename"/> is null: the application may call <see cref="Gui.SaveIniSettingsToMemory"/>, store the text
     /// and clear the flag.

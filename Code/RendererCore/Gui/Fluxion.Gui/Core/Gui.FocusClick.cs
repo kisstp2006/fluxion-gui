@@ -69,37 +69,4 @@ public static partial class Gui
         if (keep < stack.Count)
             ClosePopupToLevel(keep, true);
     }
-
-    private static void ResolveTabFocus(GuiContext context)
-    {
-        if (context.FocusRequestId == uint.MaxValue)
-            context.FocusRequestId = 0;
-        if (context.TabFocusSourceId == 0)
-            return;
-        var ids = context.FocusableIds;
-        var source = -1;
-        for (var index = 0; index < ids.Count; ++index)
-        {
-            if (ids[index] == context.TabFocusSourceId)
-                source = index;
-        }
-
-        if (source >= 0 && ids.Count > 1)
-        {
-            var target = context.TabFocusBackward ? (source + ids.Count - 1) % ids.Count : (source + 1) % ids.Count;
-            context.FocusRequestId = ids[target];
-        }
-
-        context.TabFocusSourceId = 0;
-    }
-
-    internal static bool RegisterFocusable(uint id)
-    {
-        var context = Context;
-        context.FocusableIds.Add(id);
-        if (context.FocusRequestId == 0 || (context.FocusRequestId != id && context.FocusRequestId != uint.MaxValue))
-            return false;
-        context.FocusRequestId = 0;
-        return true;
-    }
 }

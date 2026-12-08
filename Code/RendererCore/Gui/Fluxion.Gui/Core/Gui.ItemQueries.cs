@@ -8,7 +8,7 @@ public static partial class Gui
     {
         var context = Context;
         var window = context.CurrentWindow!;
-        if (context.NavHighlightItemUnderNav && context.NavId != 0 && (flags & GuiHoveredFlags.NoNavOverride) == 0)
+        if (context.NavHighlightItemUnderNav && context.NavCursorVisible && context.NavId != 0 && (flags & GuiHoveredFlags.NoNavOverride) == 0)
         {
             if (context.NavId != context.LastItemId || (context.DisabledStackSize > 0 && (flags & GuiHoveredFlags.AllowWhenDisabled) == 0))
                 return false;
@@ -102,8 +102,12 @@ public static partial class Gui
     /// <summary>True when the last item was clicked with the button in this frame.</summary>
     public static bool IsItemClicked(GuiMouseButton button = GuiMouseButton.Left) => IsMouseClicked(button) && IsItemHovered();
 
-    /// <summary>True when the last item is a text field with the keyboard focus.</summary>
-    public static bool IsItemFocused() => IsItemActive() && Context.ActiveIdUsingKeyboard;
+    /// <summary>True when the last item has the keyboard focus: it was clicked, navigated to or is being typed into.</summary>
+    public static bool IsItemFocused()
+    {
+        var context = Context;
+        return (context.NavId != 0 && context.NavId == context.LastItemId && context.NavWindow == context.CurrentWindow) || (IsItemActive() && context.ActiveIdUsingKeyboard);
+    }
 
     /// <summary>True when the last item is not clipped away.</summary>
     public static bool IsItemVisible() => (Context.LastItemStatus & GuiItemStatusFlags.Visible) != 0;

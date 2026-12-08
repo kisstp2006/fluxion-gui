@@ -34,6 +34,7 @@ public static partial class Gui
         var window = context.CurrentWindow!;
         if (window.DC.MenuBarAppending)
             EndMenuBar();
+        RenderNavCursor(context, window);
         window.DrawList.PopClipRect();
         var start = window.DC.CursorStartPos;
         var max = window.DC.CursorMaxPos;
@@ -42,6 +43,7 @@ public static partial class Gui
             window.ContentSizeIdeal = new Vector2(window.ContentSizeExplicit.X > 0 ? window.ContentSizeExplicit.X : window.ContentSizeIdeal.X, window.ContentSizeExplicit.Y > 0 ? window.ContentSizeExplicit.Y : window.ContentSizeIdeal.Y);
         window.ContentSize = window.ContentSizeIdeal;
         context.CurrentWindowStack.RemoveLast();
+        PopFocusScope(context);
         if ((window.Flags & GuiWindowFlags.Popup) != 0 && !context.BeginPopupStack.IsEmpty)
             context.BeginPopupStack.RemoveLast();
         (context.LastItemId, context.LastItemRect, context.LastItemStatus, context.LastItemAllowOverlap) = window.ParentLastItem;
@@ -58,6 +60,7 @@ public static partial class Gui
         if (!firstBegin)
         {
             context.CurrentWindowStack.Add(window);
+            PushFocusScope(context, window.ID);
             SetCurrentWindow(context, window);
             window.BeginCount++;
             window.DrawList.PushClipRect(window.InnerClipRect.Min, window.InnerClipRect.Max);
@@ -104,12 +107,16 @@ public static partial class Gui
         if (isChild && parent is not null)
             parent.ChildWindows.Add(window);
         context.CurrentWindowStack.Add(window);
+        PushFocusScope(context, window.ID);
         SetCurrentWindow(context, window);
         var (posSet, sizeSetX, sizeSetY) = ApplyNextWindowData(context, window, next);
         if (window.Appearing && (flags & (GuiWindowFlags.Popup | GuiWindowFlags.Tooltip)) != 0 && (flags & GuiWindowFlags.AlwaysAutoResize) != 0)
             window.HiddenFrames = int.Max(window.HiddenFrames, 1);
         if (window.Appearing && !window.DockIsActive && (flags & GuiWindowFlags.NoFocusOnAppearing) == 0 && (flags & (GuiWindowFlags.ChildWindow | GuiWindowFlags.Tooltip)) == 0)
+        {
             FocusWindow(window);
+            NavInitWindow(context, window, false);
+        }
         SetupWindow(context, window, parent, posSet, sizeSetX, sizeSetY, next);
         EndDockingSetup(context, window, ref open);
         RenderWindow(context, window, ref open);

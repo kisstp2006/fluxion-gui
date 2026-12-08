@@ -81,6 +81,8 @@ public static partial class Gui
                 changed = true;
             }
 
+            if (index == currentItem)
+                SetItemDefaultFocus();
             PopID();
         }
 
@@ -112,6 +114,8 @@ public static partial class Gui
                 changed = true;
             }
 
+            if (index == currentItem)
+                SetItemDefaultFocus();
             PopID();
             ++index;
         }
@@ -181,6 +185,8 @@ public static partial class Gui
                 changed = true;
             }
 
+            if (index == currentItem)
+                SetItemDefaultFocus();
             PopID();
         }
 

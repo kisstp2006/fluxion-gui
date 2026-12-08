@@ -30,6 +30,7 @@ public sealed partial class GuiContext
     internal bool ActiveIdPreviousFrameHasBeenEdited;
     internal bool ActiveIdPreviousFrameIsAlive;
     internal bool ActiveIdUsingKeyboard;
+    internal bool ActiveIdHasBeenPressedBefore;
     internal int ActiveIdMouseButton;
     internal Vector2 ActiveIdClickOffset;
 
@@ -40,6 +41,61 @@ public sealed partial class GuiContext
     internal GuiItemStatusFlags LastItemStatus;
     internal GuiRect LastItemRect;
     internal bool LastItemAllowOverlap;
+    internal GuiItemFlags LastItemFlags;
+    internal GuiKey LastItemShortcut;
+    internal GuiItemFlags ItemFlagsCurrent;
+
+    // Keyboard and gamepad navigation.
+    internal GuiNavLayer NavLayer;
+    internal bool NavCursorVisible;
+    internal bool NavIdIsAlive;
+    internal GuiInputSource NavInputSource;
+    internal uint NavActivateId;
+    internal uint NavActivateDownId;
+    internal uint NavActivatePressedId;
+    internal GuiActivateFlags NavActivateFlags;
+    internal uint NavNextActivateId;
+    internal GuiActivateFlags NavNextActivateFlags;
+    internal uint NavJustMovedToId;
+    internal uint NavJustMovedToFocusScopeId;
+    internal uint NavJustMovedFromFocusScopeId;
+    internal GuiKey NavJustMovedToKeyMods;
+    internal bool NavJustMovedToIsTabbing;
+    internal bool NavJustMovedToHasSelectionData;
+    internal GuiKey NavMoveKeyMods;
+    internal uint NavFocusScopeId;
+    internal GuiMultiSelectTempData? CurrentMultiSelect;
+    internal int MultiSelectTempDataStacked;
+    internal GuiDir NavMoveDir = GuiDir.None;
+    internal GuiNavMoveFlags NavMoveFlags;
+    internal bool NavMoveSubmitted;
+    internal bool NavMoveScoringItems;
+    internal GuiDir NavMoveForwardDir = GuiDir.None;
+    internal bool NavMoveForwardHasRect;
+    internal GuiRect NavMoveForwardRectRel;
+    internal GuiRect NavScoringRectRel;
+    internal bool NavScoringRectReady;
+    internal GuiRect NavScoringRect;
+    internal int NavTabbingDir;
+    internal int NavTabbingCounter;
+    internal GuiNavItemData NavMoveResult;
+    internal GuiNavItemData NavTabbingFirst;
+    internal bool NavInitRequest;
+    internal bool NavInitRequestFromMove;
+    internal GuiNavItemData NavInitResult;
+    internal GuiWindow? NavCursorWindow;
+    internal GuiRect NavCursorRect;
+    internal int NavCursorFrame = -1;
+    internal int ActiveIdUsingNavDirMask;
+    internal bool ActiveIdUsingTab;
+    internal GuiInputSource ActiveIdSource;
+    internal GuiWindow? NavWindowingTarget;
+    internal GuiWindow? NavWindowingListWindow;
+    internal float NavWindowingTimer;
+    internal float NavWindowingHighlightAlpha;
+    internal bool NavWindowingToggleLayer;
+    internal GuiKey NavWindowingToggleKey;
+    internal GuiWindow? FocusRequestWindow;
 
     internal int DisabledStackSize;
     internal bool ItemIgnorePopupBlock;
@@ -58,6 +114,8 @@ public sealed partial class GuiContext
     internal readonly double[] MouseClickedTime = new double[(int)GuiMouseButton.Count];
     internal readonly float[] KeysDownDuration = new float[(int)GuiKey.Count];
     internal readonly float[] KeysDownDurationPrev = new float[(int)GuiKey.Count];
+    internal readonly GuiKey[] KeysDownModifiers = new GuiKey[(int)GuiKey.Count];
+    internal GuiKey KeyModsPrevious;
 
     internal int FrameCountEnded = -1;
     internal int FrameCountRendered = -1;
@@ -91,8 +149,6 @@ public sealed partial class GuiContext
     internal uint DragDropHoldJustPressedId;
 
     internal uint FocusRequestId;
-    internal uint TabFocusSourceId;
-    internal bool TabFocusBackward;
 
     internal float ScrollbarClickDeltaToGrabCenter;
     internal float DragAccumulator;

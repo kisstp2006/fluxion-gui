@@ -63,6 +63,16 @@ internal sealed class GuiWindow : IDisposable
     public bool Active;
     public bool WasActive;
 
+    /// <summary>The item of each navigation layer that had the focus last, given back the focus when the window gets it again.</summary>
+    internal readonly uint[] NavLastIds = new uint[(int)GuiNavLayer.Count];
+
+    /// <summary>Where the item of <see cref="NavLastIds"/> is, relative to <see cref="GuiWindowTempData.CursorStartPos"/>.</summary>
+    internal readonly GuiRect[] NavRectRel = new GuiRect[(int)GuiNavLayer.Count];
+
+    /// <summary>A bit for each navigation layer that had items in the last frame, and the bits of this frame.</summary>
+    internal int NavLayersActiveMask;
+    internal int NavLayersActiveMaskNext;
+
     /// <summary>The last item of the window that began this one, which <see cref="Gui.End"/> makes the last item again.</summary>
     internal (uint Id, GuiRect Rect, GuiItemStatusFlags Status, bool AllowOverlap) ParentLastItem;
     public bool Appearing;

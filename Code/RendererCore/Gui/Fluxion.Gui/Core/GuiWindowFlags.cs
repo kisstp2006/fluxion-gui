@@ -59,14 +59,23 @@ public enum GuiWindowFlags
     /// <summary>Child windows without border keep the window padding.</summary>
     AlwaysUseWindowPadding = 1 << 16,
 
+    /// <summary>Keyboard and gamepad navigation do not move inside the window.</summary>
+    NoNavInputs = 1 << 17,
+
+    /// <summary>Navigation does not give the window the focus, for example with Ctrl+Tab.</summary>
+    NoNavFocus = 1 << 18,
+
     /// <summary>The window cannot be docked, and no windows can be docked into it.</summary>
     NoDocking = 1 << 21,
 
     /// <summary>No title bar, resize grip, scrollbars and collapsing.</summary>
     NoDecoration = NoTitleBar | NoResize | NoScrollbar | NoCollapse,
 
+    /// <summary>No navigation inside the window and no focus from navigation.</summary>
+    NoNav = NoNavInputs | NoNavFocus,
+
     /// <summary>No mouse input and no focus.</summary>
-    NoInputs = NoMouseInputs | NoFocusOnAppearing,
+    NoInputs = NoMouseInputs | NoFocusOnAppearing | NoNav,
 
     /// <summary>Set by <see cref="Gui.BeginChild(string, Vector2, bool, GuiWindowFlags)"/>.</summary>
     ChildWindow = 1 << 24,

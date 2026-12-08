@@ -10,5 +10,6 @@ internal enum GuiItemStatusFlags
     Edited = 1 << 2,
     ToggledSelection = 1 << 3,
     ToggledOpen = 1 << 4,
+    HasShortcut = 1 << 5,
     Visible = 1 << 8,
 }

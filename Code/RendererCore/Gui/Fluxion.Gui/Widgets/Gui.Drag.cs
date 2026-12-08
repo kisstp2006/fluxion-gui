@@ -128,7 +128,7 @@ public static partial class Gui
         var frame = new GuiRect(window.DC.CursorPos, window.DC.CursorPos + new Vector2(width, labelSize.Y + (style.FramePadding.Y * 2)));
         var total = new GuiRect(frame.Min, frame.Max + new Vector2(labelSize.X > 0 ? style.ItemInnerSpacing.X + labelSize.X : 0, 0));
         ItemSize(total, style.FramePadding.Y);
-        if (!ItemAdd(total, id))
+        if (!ItemAdd(total, id, GuiItemFlags.Inputable))
             return false;
         var hovered = ItemHoverable(frame, id);
         if (hovered && IsMouseClicked(GuiMouseButton.Left))
@@ -137,6 +137,15 @@ public static partial class Gui
                 StartTempInput(context, id);
             SetActiveID(id, window);
             FocusWindow(window);
+            SetFocusID(id, window);
+            context.DragAccumulator = 0;
+        }
+        else if (context.NavActivateId == id)
+        {
+            if ((flags & GuiSliderFlags.NoInput) == 0 && IsNavActivatedForInput(context, id))
+                StartTempInput(context, id);
+            else
+                SetActiveIdFromNav(context, id, window, NavDirMask(false));
             context.DragAccumulator = 0;
         }
 
@@ -154,22 +163,42 @@ public static partial class Gui
         return changed;
     }
 
-    /// <summary>Moves the value of the active drag with the mouse: by <paramref name="speed"/> per pixel, faster with Shift and slower with Alt.</summary>
+    private const int DragNavMaxPrecision = 6;
+
+    /// <summary>Moves the value of the active drag with the mouse, or with the arrows after navigation activated it: by <paramref name="speed"/> per pixel, faster with Shift and slower with Alt.</summary>
     private static bool DragBehavior(GuiContext context, uint id, ref double value, float speed, double min, double max, string format, GuiSliderFlags flags, bool isInteger)
     {
         if (context.ActiveId != id)
             return false;
-        if (!context.IO.MouseDown[0])
+        var io = context.IO;
+        float delta;
+        if (context.ActiveIdSource is GuiInputSource.Keyboard or GuiInputSource.Gamepad)
         {
-            ClearActiveID();
-            return false;
+            if (context.NavActivatePressedId == id && !context.ActiveIdJustActivated)
+            {
+                ClearActiveID();
+                return false;
+            }
+
+            KeepAliveID(id);
+            var step = float.Max(speed, isInteger ? 1 : (float)double.Pow(10, -int.Min(GuiFormat.GetPrecision(format), DragNavMaxPrecision)));
+            delta = GetNavTweakPressedAmount(context, false) * GetNavTweakFactor(context) * step;
+        }
+        else
+        {
+            if (!io.MouseDown[0])
+            {
+                ClearActiveID();
+                return false;
+            }
+
+            var factor = (flags & GuiSliderFlags.NoSpeedTweaks) != 0 ? 1 : io.KeyShift ? DragFastFactor : io.KeyAlt ? DragSlowFactor : 1;
+            delta = io.MouseDelta.X * speed * factor;
         }
 
-        if (context.IO.MouseDelta.X == 0)
+        if (delta == 0)
             return false;
-        var io = context.IO;
-        var factor = (flags & GuiSliderFlags.NoSpeedTweaks) != 0 ? 1 : io.KeyShift ? DragFastFactor : io.KeyAlt ? DragSlowFactor : 1;
-        context.DragAccumulator += io.MouseDelta.X * speed * factor;
+        context.DragAccumulator += delta;
         var target = value + context.DragAccumulator;
         target = isInteger ? double.Round(target) : (flags & GuiSliderFlags.NoRoundToFormat) != 0 ? target : GuiFormat.RoundToFormat(format, target);
         var ranged = min < max || (min == max && (flags & GuiSliderFlags.ClampZeroRange) != 0);

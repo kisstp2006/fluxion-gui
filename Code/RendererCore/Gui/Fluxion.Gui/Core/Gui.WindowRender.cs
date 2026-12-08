@@ -62,7 +62,13 @@ public static partial class Gui
         if (window.WindowBorderSize > 0 && (window.Flags & GuiWindowFlags.NoBackground) == 0)
             drawList.AddRect(window.Pos, window.Pos + window.Size, GetColorU32(GuiCol.Border), rounding, GuiDrawFlags.None, window.WindowBorderSize);
         if (window.TitleBarHeight > 0)
+        {
+            window.DC.NavLayerCurrent = GuiNavLayer.Menu;
+            PushItemFlag(GuiItemFlags.NoNavDefaultFocus, true);
             RenderTitleBarContents(context, window, ref open);
+            PopItemFlag();
+            window.DC.NavLayerCurrent = GuiNavLayer.Main;
+        }
         drawList.PopClipRect();
         window.ClipRect = window.InnerClipRect;
         drawList.PushClipRect(window.InnerClipRect.Min, window.InnerClipRect.Max);

@@ -39,7 +39,11 @@ public static partial class Gui
     public static void EndMainMenuBar()
     {
         EndMenuBar();
-        EndCore(Context);
+        var context = Context;
+        var bar = context.CurrentWindow;
+        if (bar == context.NavWindow && context.NavLayer == GuiNavLayer.Main && !context.NavMoveScoringItems && !context.NavInitRequest && context.ActiveId == 0)
+            FocusTopMostWindow(context, bar);
+        EndCore(context);
     }
 
     /// <summary>Begins the menu bar of the current window, which needs <see cref="GuiWindowFlags.MenuBar"/>; call <see cref="EndMenuBar"/> only when it returned true.</summary>
@@ -63,6 +67,7 @@ public static partial class Gui
         dc.LayoutType = GuiLayoutType.Horizontal;
         dc.IsSameLine = false;
         dc.MenuBarAppending = true;
+        dc.NavLayerCurrent = GuiNavLayer.Menu;
         AlignTextToFramePadding();
         return true;
     }
@@ -74,6 +79,7 @@ public static partial class Gui
         var window = context.CurrentWindow!;
         if (!window.DC.MenuBarAppending)
             return;
+        ForwardChildMenuMove(context, window);
         window.DrawList.PopClipRect();
         window.ClipRect = window.BackupClipRect;
         PopID();
@@ -83,6 +89,30 @@ public static partial class Gui
         window.DC.LayoutType = GuiLayoutType.Vertical;
         window.DC.IsSameLine = false;
         window.DC.MenuBarAppending = false;
+        window.DC.NavLayerCurrent = GuiNavLayer.Main;
+    }
+
+    /// <summary>
+    /// Left or Right that found nothing in a menu of this menu bar moves to the next menu of the bar instead: the bar takes the focus back and the
+    /// move is made again from its menu in the next frame.
+    /// </summary>
+    private static void ForwardChildMenuMove(GuiContext context, GuiWindow bar)
+    {
+        if (!NavMoveRequestButNoResultYet(context) || context.NavMoveDir is not (GuiDir.Left or GuiDir.Right) || (context.NavMoveFlags & GuiNavMoveFlags.Forwarded) != 0
+            || context.NavWindow is not { } focused || (focused.Flags & GuiWindowFlags.ChildMenu) == 0)
+        {
+            return;
+        }
+
+        var earliest = focused;
+        while (earliest.ParentWindowInBeginStack is { } parent && (parent.Flags & GuiWindowFlags.ChildMenu) != 0)
+            earliest = parent;
+        if (earliest.ParentWindowInBeginStack != bar)
+            return;
+        var direction = context.NavMoveDir;
+        FocusWindow(bar);
+        SetNavID(context, bar, bar.NavLastIds[(int)GuiNavLayer.Menu], GuiNavLayer.Menu, bar.NavRectRel[(int)GuiNavLayer.Menu]);
+        NavMoveRequestForward(context, direction);
     }
 
     /// <summary>Begins a menu in a menu bar or a submenu in a menu; returns true when it is open, then declare its items and call <see cref="EndMenu"/>.</summary>
@@ -124,20 +154,32 @@ public static partial class Gui
 
         context.ItemIgnorePopupBlock = false;
         var hovered = enabled && context.HoveredId == id;
+        var navFocused = enabled && context.NavId == id && context.NavWindow == window;
         var wantOpen = false;
         var wantClose = false;
         if (!horizontal)
         {
             wantOpen = (hovered || pressed) && !menuIsOpen;
             wantClose = menuIsOpen && !hovered && context.HoveredWindow == window && context.HoveredId != 0 && context.HoveredId != id;
+            if (navFocused && context.NavMoveDir == GuiDir.Right && context.NavMoveScoringItems)
+            {
+                (wantOpen, wantClose) = (!menuIsOpen, false);
+                NavMoveRequestCancel(context);
+                SetNavCursorVisibleAfterMove(context);
+            }
         }
         else if (menuIsOpen && pressed)
         {
             wantClose = true;
         }
-        else if (pressed || (hovered && menusetIsOpen && !menuIsOpen))
+        else if (pressed || (hovered && menusetIsOpen && !menuIsOpen) || (navFocused && context.NavJustMovedToId == id && menusetIsOpen && !menuIsOpen))
         {
             wantOpen = true;
+        }
+        else if (navFocused && context.NavMoveDir == GuiDir.Down && context.NavMoveScoringItems && !menuIsOpen)
+        {
+            wantOpen = true;
+            NavMoveRequestCancel(context);
         }
 
         if (!enabled)
@@ -155,8 +197,20 @@ public static partial class Gui
         return BeginPopupEx(id, MenuPopupFlags);
     }
 
-    /// <summary>Ends the menu of a <see cref="BeginMenu"/> that returned true.</summary>
-    public static void EndMenu() => EndPopup();
+    /// <summary>Ends the menu of a <see cref="BeginMenu"/> that returned true; Left that found nothing in a submenu closes it.</summary>
+    public static void EndMenu()
+    {
+        var context = Context;
+        var window = context.CurrentWindow!;
+        if (context.NavMoveDir == GuiDir.Left && NavMoveRequestButNoResultYet(context) && context.NavWindow == window
+            && window.ParentWindowInBeginStack is { DC.LayoutType: GuiLayoutType.Vertical })
+        {
+            ClosePopupToLevel(context.BeginPopupStack.Count - 1, true);
+            NavMoveRequestCancel(context);
+        }
+
+        EndPopup();
+    }
 
     /// <summary>A menu item with an optional shortcut text and check mark; returns true when it was clicked, which closes the menus.</summary>
     public static bool MenuItem(string label, string? shortcut = null, bool selected = false, bool enabled = true)

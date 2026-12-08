@@ -43,15 +43,27 @@ public static partial class Gui
     /// <summary>Gives the focus to the next window that begins.</summary>
     public static void SetNextWindowFocus() => Context.NextWindowData.HasFocus = true;
 
-    /// <summary>Makes the next item, a text field, active in the next frame.</summary>
-    public static void SetKeyboardFocusHere() => Context.FocusRequestId = uint.MaxValue;
+    /// <summary>Gives the keyboard focus to the next item of the current window; a text field, drag or slider also starts typing.</summary>
+    public static void SetKeyboardFocusHere()
+    {
+        var context = Context;
+        context.FocusRequestId = uint.MaxValue;
+        context.FocusRequestWindow = context.CurrentWindow;
+    }
 
     internal static void SetActiveID(uint id, GuiWindow? window)
     {
         var context = Context;
         context.ActiveIdJustActivated = context.ActiveId != id;
         if (context.ActiveIdJustActivated)
+        {
             context.ActiveIdHasBeenEditedBefore = false;
+            context.ActiveIdHasBeenPressedBefore = false;
+            context.ActiveIdUsingNavDirMask = 0;
+            context.ActiveIdUsingTab = false;
+            context.ActiveIdSource = id != 0 ? GuiInputSource.Mouse : GuiInputSource.None;
+        }
+
         context.ActiveId = id;
         context.ActiveIdWindow = window;
         context.ActiveIdAllowOverlap = false;
@@ -96,7 +108,15 @@ public static partial class Gui
         var context = Context;
         if (context.NavWindow != window && context.ActiveId != 0 && context.ActiveIdWindow is { } activeWindow && activeWindow != window && context.MovingWindow is null)
             ClearActiveID();
-        context.NavWindow = window;
+        if (context.NavWindow != window)
+        {
+            context.NavWindow = window;
+            context.NavFocusScopeId = window?.ID ?? 0;
+            context.NavId = window?.NavLastIds[(int)GuiNavLayer.Main] ?? 0;
+            context.NavLayer = GuiNavLayer.Main;
+            context.NavIdIsAlive = false;
+        }
+
         if (window is null)
             return;
         if (window.RootWindow.DockNode is { } node && window.RootWindow.DockIsActive)
@@ -177,8 +197,8 @@ public static partial class Gui
         foreach (var down in io.MouseDown)
             anyDown |= down;
         io.WantCaptureMouse = (context.HoveredWindow is not null && (!anyDown || anyOwned)) || anyOwned || !context.OpenPopupStack.IsEmpty || context.ActiveId != 0;
-        io.WantCaptureKeyboard = context.ActiveId != 0 && context.ActiveIdUsingKeyboard;
-        io.WantTextInput = io.WantCaptureKeyboard;
+        io.WantCaptureKeyboard = (context.ActiveId != 0 && context.ActiveIdUsingKeyboard) || (io.NavActive && IsNavKeyboardActive(io)) || context.NavWindowingTarget is not null;
+        io.WantTextInput = context.ActiveId != 0 && context.ActiveIdUsingKeyboard;
     }
 
     private static bool IsInPopupChainAbove(GuiContext context, GuiWindow window, GuiWindow modal)

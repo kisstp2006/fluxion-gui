@@ -3,7 +3,10 @@ namespace Fluxion.Gui;
 
 public static partial class Gui
 {
-    /// <summary>A line that can be selected, highlighted when <paramref name="selected"/>; returns true when it was clicked. In popups a click closes the popup.</summary>
+    /// <summary>
+    /// A line that can be selected, highlighted when <paramref name="selected"/>; returns true when it was clicked. In popups a click closes the
+    /// popup. Inside <see cref="BeginMultiSelect"/>, after <see cref="SetNextItemSelectionUserData"/>, it takes part in the selection of the list.
+    /// </summary>
     public static bool Selectable(ReadOnlySpan<char> label, bool selected = false, GuiSelectableFlags flags = GuiSelectableFlags.None, Vector2 size = default)
     {
         var context = Context;
@@ -25,7 +28,9 @@ public static partial class Gui
         var rect = new GuiRect(position, position + itemSize);
         var spacing = new Vector2(float.Floor(style.ItemSpacing.X * Half), float.Floor(style.ItemSpacing.Y * Half));
         var interact = new GuiRect(rect.Min - new Vector2(window.DC.LayoutType == GuiLayoutType.Horizontal ? spacing.X : 0, spacing.Y), rect.Max + new Vector2(window.DC.LayoutType == GuiLayoutType.Horizontal ? spacing.X : 0, style.ItemSpacing.Y - spacing.Y));
-        if (!ItemAdd(interact, id))
+        var visible = ItemAdd(interact, id);
+        var isMultiSelect = (context.LastItemFlags & ItemFlagIsMultiSelect) != 0;
+        if (!visible && (!isMultiSelect || !context.BoxSelectState.UnclipMode || !context.BoxSelectState.UnclipRect.Overlaps(interact)))
             return false;
         var disabled = (flags & GuiSelectableFlags.Disabled) != 0;
         var buttonFlags = GuiButtonFlags.None;
@@ -41,9 +46,16 @@ public static partial class Gui
             buttonFlags |= GuiButtonFlags.AllowOverlap;
         if (disabled)
             buttonFlags |= GuiButtonFlags.Disabled;
+        var wasSelected = selected;
+        if (isMultiSelect)
+            MultiSelectItemHeader(context, id, ref selected, ref buttonFlags);
         var pressed = ButtonBehavior(interact, id, out var hovered, out var held, buttonFlags);
+        if (isMultiSelect)
+            MultiSelectItemFooter(context, window, id, ref selected, ref pressed);
         if (pressed)
             MarkItemEdited(id);
+        if (selected != wasSelected)
+            context.LastItemStatus |= GuiItemStatusFlags.ToggledSelection;
         if (hovered || selected)
         {
             var color = GetColorU32(held && hovered ? GuiCol.HeaderActive : hovered ? GuiCol.HeaderHovered : GuiCol.Header);
@@ -67,10 +79,5 @@ public static partial class Gui
             return false;
         selected = !selected;
         return true;
-    }
-
-    /// <summary>Accepted for compatibility; keyboard navigation does not move the focus to items.</summary>
-    public static void SetItemDefaultFocus()
-    {
     }
 }
