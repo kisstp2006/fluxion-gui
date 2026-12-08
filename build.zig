@@ -80,6 +80,8 @@ fn dotnetRun(b: *std.Build, dotnet: []const u8, project: []const u8, natives: Na
 fn publishAot(b: *std.Build, dotnet: []const u8, project: []const u8, natives: Natives) std.Build.LazyPath {
     const publish = b.addSystemCommand(&.{ dotnet, "publish", "--configuration", "Release", "--use-current-runtime", "--property:PublishAot=true" });
     publish.addFileArg(b.path(project));
+    // Zig does not see the C# sources, so dotnet decides what is out of date.
+    publish.has_side_effects = true;
     dependencies(publish, natives);
     return publish.addOutputDirectoryArg2("aot", .{ .prefix = "--output=", .make_absolute = true });
 }

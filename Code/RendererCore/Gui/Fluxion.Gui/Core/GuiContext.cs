@@ -107,6 +107,8 @@ public sealed partial class GuiContext : IDisposable
 
     internal GuiList<(GuiFont Font, float Size)> FontStack { get; } = new();
 
+    internal GuiList<GuiTreeNodeStackData> TreeNodeStack { get; } = new();
+
     internal uint[] PackedColors { get; } = new uint[(int)GuiCol.Count];
 
     internal float[] FramerateHistory { get; } = new float[FramerateSamples];
@@ -155,6 +157,7 @@ public sealed partial class GuiContext : IDisposable
         CurrentTabBarStack.Dispose();
         TabShrinkOrder.Dispose();
         FontStack.Dispose();
+        TreeNodeStack.Dispose();
         InputTextState.Dispose();
         BackgroundDrawList.Dispose();
         ForegroundDrawList.Dispose();

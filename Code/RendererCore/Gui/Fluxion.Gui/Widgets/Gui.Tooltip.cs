@@ -11,15 +11,19 @@ public static partial class Gui
 
     private static readonly uint s_tooltipId = HashString(TooltipWindowName, 0);
 
-    /// <summary>Begins a tooltip next to the mouse; declare its items and call <see cref="EndTooltip"/>.</summary>
+    /// <summary>Begins a tooltip next to the mouse; declare its items and call <see cref="EndTooltip"/>. Always true, to keep the usual if-block pattern.</summary>
     public static bool BeginTooltip()
     {
         var context = Context;
         if (context.NextWindowData.PosCond == GuiCond.None)
             SetNextWindowPos(context.IO.MousePos + new Vector2(TooltipOffsetX, TooltipOffsetY));
         var open = true;
-        return BeginCore(TooltipWindowName, s_tooltipId, false, ref open, TooltipFlags);
+        BeginCore(TooltipWindowName, s_tooltipId, false, ref open, TooltipFlags);
+        return true;
     }
+
+    /// <summary>Begins a tooltip when the last item is hovered for a moment; when it returns true, declare the tooltip's items and call <see cref="EndTooltip"/>.</summary>
+    public static bool BeginItemTooltip() => IsItemHovered(GuiHoveredFlags.ForTooltip) && BeginTooltip();
 
     /// <summary>Ends the tooltip of the last <see cref="BeginTooltip"/>.</summary>
     public static void EndTooltip()
@@ -32,12 +36,7 @@ public static partial class Gui
     /// <summary>Shows a tooltip with the text in this frame.</summary>
     public static void SetTooltip(ReadOnlySpan<char> text)
     {
-        if (!BeginTooltip())
-        {
-            EndTooltip();
-            return;
-        }
-
+        BeginTooltip();
         TextUnformatted(text);
         EndTooltip();
     }

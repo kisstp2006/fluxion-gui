@@ -33,7 +33,8 @@ public static partial class Gui
         if ((flags & GuiHoveredFlags.AllowWhenBlockedByActiveItem) == 0 && context.ActiveId != 0 && context.ActiveId != id && !context.ActiveIdAllowOverlap && context.ActiveId != window.MoveId)
             return false;
 
-        if ((flags & GuiHoveredFlags.AllowWhenOverlappedByItem) == 0 && context.HoveredId != 0 && id != 0 && context.HoveredId != id && !context.HoveredIdAllowOverlap)
+        if ((flags & GuiHoveredFlags.AllowWhenOverlappedByItem) == 0 && id != 0
+            && ((context.HoveredId != 0 && context.HoveredId != id && !context.HoveredIdAllowOverlap) || (context.LastItemAllowOverlap && context.HoveredIdPreviousFrame != id)))
             return false;
         if ((flags & GuiHoveredFlags.AllowWhenDisabled) == 0 && context.DisabledStackSize > 0)
             return false;
@@ -125,7 +126,13 @@ public static partial class Gui
     /// <summary>The size of the last item.</summary>
     public static Vector2 GetItemRectSize() => Context.LastItemRect.Size;
 
-    /// <summary>Lets the items that follow overlap the last item and take the mouse from it.</summary>
+    /// <summary>
+    /// Lets items submitted after the next item overlap it and take the mouse from it; the next item is then only hovered when it was hovered in the
+    /// last frame, so the item on top wins.
+    /// </summary>
+    public static void SetNextItemAllowOverlap() => Context.NextItemData.AllowOverlap = true;
+
+    /// <summary>Lets the items that follow overlap the last item and take the mouse from it; prefer <see cref="SetNextItemAllowOverlap"/>.</summary>
     public static void SetItemAllowOverlap()
     {
         var context = Context;

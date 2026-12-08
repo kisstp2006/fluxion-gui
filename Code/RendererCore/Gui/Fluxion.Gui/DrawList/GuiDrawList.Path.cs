@@ -58,7 +58,8 @@ public sealed partial class GuiDrawList
 
     /// <summary>
     /// Adds an arc between two samples of <see cref="GuiDrawListSharedData.ArcFastVertices"/>, without trigonometry; 0 at the right, a quarter of
-    /// the samples at the bottom. <paramref name="step"/> 0 picks the distance between samples from the radius.
+    /// the samples at the bottom; from a higher sample to a lower one it runs backwards. <paramref name="step"/> 0 picks the distance between samples
+    /// from the radius.
     /// </summary>
     public void PathArcToFast(Vector2 center, float radius, int minSample, int maxSample, int step = 0)
     {
@@ -71,11 +72,12 @@ public sealed partial class GuiDrawList
         if (step <= 0)
             step = int.Max(1, GuiDrawListSharedData.ArcFastSampleCount / _data.GetCircleSegmentCount(radius));
         var samples = GuiDrawListSharedData.ArcFastVertices;
-        for (var sample = minSample; ; sample += step)
+        var direction = maxSample >= minSample ? 1 : -1;
+        for (var sample = minSample; ; sample += step * direction)
         {
-            if (sample > maxSample)
+            if ((sample - maxSample) * direction > 0)
                 sample = maxSample;
-            _path.Add(center + (samples[sample % samples.Length] * radius));
+            _path.Add(center + (samples[((sample % samples.Length) + samples.Length) % samples.Length] * radius));
             if (sample == maxSample)
                 break;
         }

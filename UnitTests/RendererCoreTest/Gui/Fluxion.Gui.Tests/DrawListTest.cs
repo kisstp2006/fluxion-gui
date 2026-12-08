@@ -121,4 +121,79 @@ internal static class DrawListTest
         foreach (var command in window.CmdBuffer)
             Test.Bool(command.ClipRect.X >= 100 && command.ClipRect.Z <= 420);
     });
+
+    internal static void Extras()
+    {
+        using var list = new GuiDrawList(s_shared);
+        ReadOnlySpan<Vector2> corner = [new(0, 0), new(20, 0), new(20, 10), new(10, 10), new(10, 20), new(0, 20)];
+        list.AddConcavePolyFilled(corner, GuiColor.White);
+        Test.Int(list.VtxBuffer.Count, corner.Length);
+        Test.Int(list.IdxBuffer.Count, (corner.Length - 2) * 3);
+        var area = 0f;
+        var indices = list.IdxBuffer.AsSpan();
+        var vertices = list.VtxBuffer.AsSpan();
+        for (var index = 0; index < indices.Length; index += 3)
+        {
+            var (first, second, third) = (vertices[(int)indices[index]].Pos, vertices[(int)indices[index + 1]].Pos, vertices[(int)indices[index + 2]].Pos);
+            area += float.Abs(((second.X - first.X) * (third.Y - first.Y)) - ((second.Y - first.Y) * (third.X - first.X))) * 0.5f;
+        }
+
+        Test.Float(area, 300, 0.01);
+
+        const int segments = 16;
+        var before = list.VtxBuffer.Count;
+        list.AddEllipseFilled(new Vector2(100, 100), new Vector2(20, 10), GuiColor.White, 0, segments);
+        Test.Int(list.VtxBuffer.Count - before, segments);
+        var right = 0f;
+        foreach (var vertex in list.VtxBuffer.AsSpan()[before..])
+        {
+            Test.Bool(float.Abs(vertex.Pos.X - 100) <= 20.01f && float.Abs(vertex.Pos.Y - 100) <= 10.01f);
+            right = float.Max(right, vertex.Pos.X);
+        }
+
+        Test.Float(right, 120, 0.01);
+
+        var data = new object();
+        GuiDrawCallback callback = static (_, in _) => { };
+        list.AddCallback(callback, data);
+        list.AddRectFilled(new Vector2(0), new Vector2(10), GuiColor.White);
+        list.FinishFrame();
+        var commands = list.CmdBuffer.AsSpan();
+        Test.Int(commands.Length, 3);
+        Test.Bool(commands[1].UserCallback == callback && commands[1].UserCallbackData == data && commands[1].ElemCount == 0);
+        Test.Bool(commands[0].UserCallback is null && commands[2].UserCallback is null && commands[2].ElemCount == 6);
+    }
+
+    internal static void Channels()
+    {
+        using var list = new GuiDrawList(s_shared);
+        list.ChannelsSplit(2);
+        list.ChannelsSetCurrent(1);
+        list.AddRectFilled(new Vector2(0), new Vector2(10), GuiColor.White);
+        list.ChannelsSetCurrent(0);
+        list.AddRectFilled(new Vector2(50), new Vector2(60), GuiColor.White);
+        list.PushClipRect(new Vector2(0), new Vector2(30));
+        list.AddRectFilled(new Vector2(5), new Vector2(6), GuiColor.White);
+        list.PopClipRect();
+        list.ChannelsMerge();
+        list.AddRectFilled(new Vector2(70), new Vector2(80), GuiColor.White);
+        list.FinishFrame();
+        var indices = list.IdxBuffer.AsSpan();
+        var vertices = list.VtxBuffer.AsSpan();
+        Test.Int(indices.Length, 4 * 6);
+        Test.Bool(vertices[(int)indices[0]].Pos.X >= 50);
+        Test.Bool(vertices[(int)indices[6]].Pos.X is >= 5 and <= 6);
+        Test.Bool(vertices[(int)indices[12]].Pos.X <= 10);
+        Test.Bool(vertices[(int)indices[18]].Pos.X >= 70);
+        var commands = list.CmdBuffer.AsSpan();
+        var total = 0u;
+        foreach (var command in commands)
+        {
+            Test.Bool(command.IdxOffset == total);
+            total += command.ElemCount;
+        }
+
+        Test.Int(total, indices.Length);
+        Test.Bool(commands[1].ClipRect == new Vector4(0, 0, 30, 30));
+    }
 }

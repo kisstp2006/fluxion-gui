@@ -18,6 +18,14 @@ public static partial class GuiDemo
     private const int InitialInputInt = 7;
     private const int PasswordLength = 64;
     private const int ListBoxLines = 4;
+    private const string RepositoryUrl = "https://github.com/kisstp2006/fluxion-gui";
+    private const double DoubleStep = 0.01;
+    private const double DoubleFastStep = 1;
+    private const float RangeSpeed = 0.25f;
+    private const float RangeMax = 100;
+    private const float VerticalSliderWidth = 18;
+    private const float VerticalSliderHeight = 80;
+    private const ulong BigSliderMax = 1_000_000_000_000;
 
     private static readonly string[] s_comboItems = ["Forward", "Deferred", "Clustered", "Path traced"];
     private static readonly string[] s_listItems = ["Apple", "Banana", "Cherry", "Kiwi", "Mango", "Orange", "Pineapple", "Strawberry", "Watermelon"];
@@ -46,6 +54,12 @@ public static partial class GuiDemo
     private static string s_text = "Hello, Fluxion!";
     private static string s_hintText = string.Empty;
     private static string s_password = "secret";
+    private static byte s_byte = 200;
+    private static ulong s_big = 1000;
+    private static double s_double = double.Pi;
+    private static float s_rangeMin = 10;
+    private static float s_rangeMax = 90;
+    private static float s_vertical = 0.6f;
     private static string s_multiline = "Several lines of text.\nEnter starts a new line,\nCtrl+Enter ends the editing.";
 
     private static void ShowBasicWidgets()
@@ -81,6 +95,17 @@ public static partial class GuiDemo
         Gui.TextColored(s_color3, "Text in the color above");
         Gui.LabelText("Label", "Value");
         Gui.TextWrapped("This text wraps at the right edge of the window, however wide it is, and continues on the next line.");
+        Gui.SeparatorText("Links and tooltips");
+        if (Gui.TextLink("Reset the counter"))
+            s_clicks = 0;
+        Gui.SameLine();
+        Gui.TextLinkOpenURL("Repository", RepositoryUrl);
+        Gui.Button("Rest the mouse here");
+        if (Gui.BeginItemTooltip())
+        {
+            Gui.Text("A tooltip that waits for the mouse to rest.");
+            Gui.EndTooltip();
+        }
     }
 
     private static void ShowValueWidgets()
@@ -95,6 +120,14 @@ public static partial class GuiDemo
         Gui.InputFloat("Input float", ref s_inputFloat, InputStep, InputFastStep, "%.2f");
         Gui.InputInt("Input int", ref s_inputInt);
         Gui.InputFloat3("Input vec3", ref s_vector);
+        Gui.SeparatorText("Every number type");
+        Gui.DragScalar("Byte", ref s_byte);
+        Gui.SliderScalar("UInt64, logarithmic", ref s_big, 1UL, BigSliderMax, null, GuiSliderFlags.Logarithmic);
+        Gui.InputScalar("Double", ref s_double, DoubleStep, DoubleFastStep, "%.6f");
+        Gui.DragFloatRange2("Range", ref s_rangeMin, ref s_rangeMax, RangeSpeed, 0, RangeMax, "Min %.1f", "Max %.1f");
+        Gui.VSliderFloat("##vertical", new Vector2(VerticalSliderWidth, VerticalSliderHeight), ref s_vertical, 0, 1, "%.2f");
+        Gui.SameLine();
+        Gui.TextDisabled("Ctrl+click or double click a drag\nor a slider to type its value.");
     }
 
     private static void ShowTextInput()
@@ -104,5 +137,6 @@ public static partial class GuiDemo
         Gui.InputText("Password", ref s_password, PasswordLength, GuiInputTextFlags.Password);
         Gui.InputTextMultiline("##multiline", ref s_multiline, new Vector2(-1, Gui.GetTextLineHeight() * MultilineHeightInLines));
         Gui.TextDisabled("Tab moves to the next field, Escape reverts the edit.");
+        Gui.TextDisabled("Ctrl+Z undoes and Ctrl+Y redoes, a word at a time.");
     }
 }

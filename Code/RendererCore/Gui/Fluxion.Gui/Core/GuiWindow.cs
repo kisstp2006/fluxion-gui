@@ -62,6 +62,9 @@ internal sealed class GuiWindow : IDisposable
     public bool ScrollbarY;
     public bool Active;
     public bool WasActive;
+
+    /// <summary>The last item of the window that began this one, which <see cref="Gui.End"/> makes the last item again.</summary>
+    internal (uint Id, GuiRect Rect, GuiItemStatusFlags Status, bool AllowOverlap) ParentLastItem;
     public bool Appearing;
     public bool Hidden;
     public bool SkipItems;

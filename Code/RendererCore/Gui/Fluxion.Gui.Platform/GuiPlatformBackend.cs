@@ -38,6 +38,7 @@ public sealed class GuiPlatformBackend : IDisposable
         io.GetClipboardTextFn = () => _platform.ClipboardText;
         io.SetClipboardTextFn = text => _platform.ClipboardText = text;
         io.SetPlatformImeDataFn = SetImeData;
+        io.PlatformOpenInShellFn = OpenInShell;
     }
 
     /// <summary>The window the context is bound to.</summary>
@@ -52,6 +53,21 @@ public sealed class GuiPlatformBackend : IDisposable
         io.GetClipboardTextFn = null;
         io.SetClipboardTextFn = null;
         io.SetPlatformImeDataFn = null;
+        io.PlatformOpenInShellFn = null;
+    }
+
+    /// <summary>Opens a link or a file with the program the operating system picks.</summary>
+    private static bool OpenInShell(string path)
+    {
+        try
+        {
+            using var process = Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
+            return true;
+        }
+        catch (Exception exception) when (exception is System.ComponentModel.Win32Exception or InvalidOperationException or PlatformNotSupportedException)
+        {
+            return false;
+        }
     }
 
     /// <summary>Passes an event of the window to the context; false for events of other windows and kinds the UI does not read.</summary>

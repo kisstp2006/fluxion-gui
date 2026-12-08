@@ -53,22 +53,24 @@ using var renderer = new GuiRhiRenderer(device);
 
 ## What there is
 
-- **Windows:** moved, resized at their edges and corners, collapsed, scrolled and fitted to what they hold, with title and menu bars; child windows, popups, modals, context menus and tooltips.
-- **Layout:** a cursor that items move along, `SameLine`, groups, indents, item widths, wrapped text and separators.
-- **Widgets:** text, buttons, check boxes, radio buttons, combo boxes, list boxes, selectables, trees and collapsing headers, `Drag`, `Slider` and `Input` for numbers and vectors, text input with undo and callbacks, color edits and pickers, plots, progress bars, images, menus and the main menu bar.
+- **Windows:** moved, resized at their edges and corners, collapsed, scrolled and fitted to what they hold, with title and menu bars; child windows, popups, modals, context menus and tooltips that wait for the mouse to rest.
+- **Layout:** a cursor that items move along, `SameLine`, groups, indents, item widths, wrapped text, separators with titles, and items that overlap with the one on top taking the mouse.
+- **Widgets:** text and links, buttons, check boxes, radio buttons, combo boxes, list boxes, selectables, trees with lines to their children and collapsing headers, `Drag`, `Slider` and `Input` for every number type and vectors, vertical sliders and range drags, Ctrl+click to type into a drag or slider, text input with undo, redo, callbacks and the input method's composition, color edits and pickers, plots, progress bars, images, menus and the main menu bar.
+- **Tab bars:** tabs that close, reorder, shrink or scroll when they do not fit, with a list of them, unsaved marks, leading and trailing tabs and tab buttons.
+- **Drag and drop:** typed payloads from any item to any item, previews before delivery, and tree nodes and tabs that open when a payload is held over them.
 - **Tables:** resized, reordered and hidden columns, sorting, frozen rows and columns, scrolling, row backgrounds and borders; and `GuiListClipper`, which runs only the rows that show.
 - **Docking:** windows docked into each other's tabs and splits, a dock space over the display, and `DockBuilder` for laying them out from code.
 - **Settings:** where windows were, the dock layout and the tables' columns, saved to an ini file or to memory and read back.
-- **Drawing:** draw lists of anti-aliased lines, rectangles (rounded and filled), circles, triangles, Bézier curves, text and images, with clip rectangles and textures; one per window, and one behind and one in front of everything.
-- **Fonts:** a TrueType reader and an anti-aliased rasterizer in C#, packing fonts into one atlas with a white pixel for solid shapes.
+- **Drawing:** draw lists of anti-aliased lines, rectangles (rounded and filled), circles, ellipses, triangles, convex and concave polygons, Bézier curves, text and images (rounded and four-cornered), with clip rectangles, textures, callbacks into the renderer and channels that draw layers in their order; one per window, and one behind and one in front of everything.
+- **Fonts:** a TrueType reader and an anti-aliased rasterizer in C#, packing fonts into one atlas with a white pixel for solid shapes; `PushFont` with any size, icon fonts merged into a font, and glyphs added to the atlas when text first uses them.
 - **Customization:** every size and color in `GuiStyle`, pushed and popped for a part of a frame, dark and light schemes; and the functions the widgets are built from (`ItemSize`, `ItemAdd`, `ButtonBehavior`, `GetID`, the draw lists) are public, so a widget of your own is a few lines.
-- **The demo window:** every widget, layout, tables, plots and the dock space, in `GuiDemo.ShowDemoWindow`.
+- **The demo window:** every widget, layout, tabs, drag and drop, fonts, custom drawing, tables, plots and the dock space, in `GuiDemo.ShowDemoWindow`.
 
 Colors are a `Vector4` of red, green, blue and alpha from 0 to 1 in sRGB, as Dear ImGui's are, packed into four bytes for the vertices. Labels follow Dear ImGui's rules: what follows `##` is only part of the id, and what follows `###` is the id.
 
 ## What is coming
 
-Tab bars, drag and drop, keyboard and gamepad navigation, several fonts, the tools window (metrics, the id stack, a style editor) and windows that leave the main one for their own.
+Keyboard and gamepad navigation, multi-select and shortcuts, the tools windows (metrics, the id stack, a style editor, themes saved as JSON) and windows that leave the main one for their own.
 
 ## Tests and bench
 

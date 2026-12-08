@@ -20,7 +20,11 @@ public static partial class GuiDemo
     private static readonly Vector4 s_drawingGreen = GuiColor.FromBytes(90, 200, 110);
     private static readonly Vector4 s_drawingBlue = GuiColor.FromBytes(80, 150, 240);
 
+    private static readonly string[] s_treeLineNames = ["No lines", "Full lines", "Lines to nodes"];
+    private static readonly GuiTreeNodeFlags[] s_treeLineModes = [GuiTreeNodeFlags.DrawLinesNone, GuiTreeNodeFlags.DrawLinesFull, GuiTreeNodeFlags.DrawLinesToNodes];
+
     private static bool s_selectedNode;
+    private static int s_treeLines;
     private static bool s_headerVisible = true;
     private static int s_popupChoice = -1;
     private static bool s_popupCheck;
@@ -64,6 +68,8 @@ public static partial class GuiDemo
 
     private static void ShowTrees()
     {
+        if (Gui.Combo("Tree lines", ref s_treeLines, s_treeLineNames))
+            Gui.GetStyle().TreeLinesFlags = s_treeLineModes[s_treeLines];
         if (Gui.TreeNode("Tree node"))
         {
             for (var index = 0; index < TreeChildren; ++index)

@@ -52,6 +52,14 @@ public static partial class GuiDemo
             ShowTrees();
         if (Section("Popups and tooltips"))
             ShowPopups();
+        if (Section("Tabs"))
+            ShowTabs();
+        if (Section("Drag and drop"))
+            ShowDragAndDrop();
+        if (Section("Fonts"))
+            ShowFonts();
+        if (Section("Custom drawing"))
+            ShowCustomDrawing();
         if (Section("Tables"))
             ShowTables();
         if (Section("Plots"))

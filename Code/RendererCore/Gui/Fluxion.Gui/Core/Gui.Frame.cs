@@ -70,6 +70,7 @@ public static partial class Gui
         UpdateDockingDrag(context);
         context.NextWindowData.Clear();
         context.NextItemData.Clear();
+        context.TreeNodeStack.Clear();
         SetNextWindowSize(new Vector2(FallbackWindowSize), GuiCond.FirstUseEver);
         Begin(FallbackWindowName);
         context.CurrentWindow!.IsFallbackWindow = true;

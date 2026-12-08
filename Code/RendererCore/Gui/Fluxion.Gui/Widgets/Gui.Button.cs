@@ -12,7 +12,7 @@ public static partial class Gui
         var context = Context;
         var padding = context.Style.FramePadding.Y;
         context.Style.FramePadding.Y = 0;
-        var pressed = ButtonEx(label, default, GuiButtonFlags.AllowOverlap);
+        var pressed = ButtonEx(label, default, GuiButtonFlags.None);
         context.Style.FramePadding.Y = padding;
         return pressed;
     }

@@ -86,6 +86,48 @@ public static partial class Gui
             window.DrawList.AddLine(rect.Min, new Vector2(x2, rect.Min.Y), color);
     }
 
+    /// <summary>A horizontal line with a label in it, placed by <see cref="GuiStyle.SeparatorTextAlign"/>, to title the items that follow.</summary>
+    public static void SeparatorText(ReadOnlySpan<char> label)
+    {
+        var context = Context;
+        var window = context.CurrentWindow!;
+        if (window.SkipItems)
+            return;
+        var style = context.Style;
+        var text = FindRenderedText(label);
+        var labelSize = CalcTextSize(text);
+        var position = window.DC.CursorPos;
+        var padding = style.SeparatorTextPadding;
+        var thickness = style.SeparatorTextBorderSize;
+        var minSize = new Vector2(labelSize.X + (padding.X * 2), float.Max(labelSize.Y + (padding.Y * 2), thickness));
+        var rect = new GuiRect(position, new Vector2(window.WorkRect.Max.X, position.Y + minSize.Y));
+        var baseline = float.Truncate(((rect.Height - labelSize.Y) * style.SeparatorTextAlign.Y) + AlmostOne);
+        ItemSize(minSize, baseline);
+        if (!ItemAdd(rect, 0))
+            return;
+
+        var lineY = float.Truncate(((rect.Min.Y + rect.Max.Y) * Half) + AlmostOne);
+        var available = float.Max(0, rect.Width - (padding.X * 2));
+        var labelPosition = new Vector2(position.X + padding.X + ((available - labelSize.X) * style.SeparatorTextAlign.X), position.Y + baseline);
+        window.DC.CursorPosPrevLine.X = labelPosition.X + labelSize.X;
+        var color = GetColorU32(GuiCol.Separator);
+        var drawList = window.DrawList;
+        if (labelSize.X <= 0)
+        {
+            if (thickness > 0)
+                drawList.AddLine(new Vector2(rect.Min.X, lineY), new Vector2(rect.Max.X, lineY), color, thickness);
+            return;
+        }
+
+        var leftEnd = labelPosition.X - style.ItemSpacing.X;
+        var rightStart = labelPosition.X + labelSize.X + style.ItemSpacing.X;
+        if (thickness > 0 && leftEnd > rect.Min.X)
+            drawList.AddLine(new Vector2(rect.Min.X, lineY), new Vector2(leftEnd, lineY), color, thickness);
+        if (thickness > 0 && rect.Max.X > rightStart)
+            drawList.AddLine(new Vector2(rightStart, lineY), new Vector2(rect.Max.X, lineY), color, thickness);
+        RenderTextClipped(labelPosition, new Vector2(rect.Max.X, rect.Max.Y + style.ItemSpacing.Y), text, labelSize, Vector2.Zero);
+    }
+
     /// <summary>Moves the following items to the right by <paramref name="indentWidth"/>, or the indent spacing when it is 0.</summary>
     public static void Indent(float indentWidth = 0)
     {

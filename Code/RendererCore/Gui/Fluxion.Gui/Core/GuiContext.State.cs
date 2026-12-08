@@ -39,6 +39,7 @@ public sealed partial class GuiContext
     internal uint LastItemId;
     internal GuiItemStatusFlags LastItemStatus;
     internal GuiRect LastItemRect;
+    internal bool LastItemAllowOverlap;
 
     internal int DisabledStackSize;
     internal bool ItemIgnorePopupBlock;

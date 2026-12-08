@@ -4,6 +4,8 @@ namespace Fluxion.Gui;
 public static partial class Gui
 {
     private const int FramedTextPaddings = 3;
+    private const int TreeDepthMaskBits = 32;
+    private const GuiTreeNodeFlags DrawLinesAny = GuiTreeNodeFlags.DrawLinesFull | GuiTreeNodeFlags.DrawLinesToNodes;
 
     /// <summary>A tree node; returns true when it is open, and then call <see cref="TreePop"/> after its children.</summary>
     public static bool TreeNode(string label) => TreeNodeEx(label, GuiTreeNodeFlags.None);
@@ -23,9 +25,17 @@ public static partial class Gui
     /// <summary>Ends the children of an open tree node.</summary>
     public static void TreePop()
     {
-        var window = CurrentWindow;
+        var context = Context;
+        var window = context.CurrentWindow!;
         Unindent();
-        window.DC.TreeDepth--;
+        var depth = --window.DC.TreeDepth;
+        if (depth < TreeDepthMaskBits && (window.DC.TreeHasStackDataDepthMask & (1u << depth)) != 0)
+        {
+            TreeNodeDrawLineToTreePop(context, window, context.TreeNodeStack.AsSpan()[^1]);
+            context.TreeNodeStack.RemoveLast();
+            window.DC.TreeHasStackDataDepthMask &= ~(1u << depth);
+        }
+
         PopID();
     }
 
@@ -122,12 +132,25 @@ public static partial class Gui
         var open = TreeNodeUpdateNextOpen(context, window, id, flags);
         var leaf = (flags & GuiTreeNodeFlags.Leaf) != 0;
         var pushOnOpen = (flags & GuiTreeNodeFlags.NoTreePushOnOpen) == 0;
+        if ((flags & GuiTreeNodeFlags.DrawLinesMask) == 0)
+            flags |= style.TreeLinesFlags;
+        var markerPosition = new Vector2(textPosition.X - textOffsetX + padding.X, textPosition.Y);
+        var lineTarget = new Vector2(markerPosition.X, textPosition.Y + (context.FontSize * Half));
+        var storeLines = open && pushOnOpen && (flags & DrawLinesAny) != 0 && style.TreeLinesSize > 0 && frame.Min.Y < window.ClipRect.Max.Y;
         if (!ItemAdd(interact, id))
         {
+            TreeNodeDrawLineToChildNode(context, window, lineTarget, false);
             if (open && pushOnOpen)
+            {
+                if (storeLines)
+                    TreeNodeStoreStackData(context, window, id, flags, textPosition.X - textOffsetX, interact.Max.Y);
                 TreePushOverrideID(id);
+            }
+
             return open;
         }
+
+        TreeNodeDrawLineToChildNode(context, window, lineTarget, true);
 
         var buttonFlags = (flags & GuiTreeNodeFlags.AllowOverlap) != 0 ? GuiButtonFlags.AllowOverlap : GuiButtonFlags.None;
         var arrowHit = context.IO.MousePos.X < textPosition.X - style.ItemSpacing.X + padding.X;
@@ -154,7 +177,6 @@ public static partial class Gui
         var selected = (flags & GuiTreeNodeFlags.Selected) != 0;
         var color = GetColorU32(held && hovered ? GuiCol.HeaderActive : hovered ? GuiCol.HeaderHovered : GuiCol.Header);
         var textColor = GetColorU32(GuiCol.Text);
-        var markerPosition = new Vector2(textPosition.X - textOffsetX + padding.X, textPosition.Y);
         if (framed)
             RenderFrame(frame.Min, frame.Max, color, true, style.FrameRounding);
         else if (hovered || selected)
@@ -166,7 +188,81 @@ public static partial class Gui
         if (!label.IsEmpty)
             window.DrawList.AddText(context.Font, context.FontSize, textPosition, textColor, label);
         if (open && pushOnOpen)
+        {
+            if (storeLines)
+                TreeNodeStoreStackData(context, window, id, flags, textPosition.X - textOffsetX, interact.Max.Y);
             TreePushOverrideID(id);
+        }
+
         return open;
+    }
+
+    /// <summary>Keeps what the lines of an open node need until its <see cref="TreePop"/>; call before its <see cref="TreePushOverrideID"/>.</summary>
+    private static void TreeNodeStoreStackData(GuiContext context, GuiWindow window, uint id, GuiTreeNodeFlags flags, float nodeX, float nodeBottom)
+    {
+        var depth = window.DC.TreeDepth;
+        if (depth >= TreeDepthMaskBits)
+            return;
+        context.TreeNodeStack.Add(new GuiTreeNodeStackData
+        {
+            Id = id,
+            Flags = flags,
+            DrawLinesX1 = nodeX + (context.FontSize * Half) + context.Style.FramePadding.X,
+            DrawLinesY1 = nodeBottom,
+            DrawLinesToNodesY2 = float.MinValue,
+        });
+        window.DC.TreeHasStackDataDepthMask |= 1u << depth;
+    }
+
+    /// <summary>Draws the horizontal line from the parent node's vertical line to a child node whose arrow is at <paramref name="target"/>.</summary>
+    private static void TreeNodeDrawLineToChildNode(GuiContext context, GuiWindow window, Vector2 target, bool visible)
+    {
+        var parentDepth = window.DC.TreeDepth - 1;
+        if (parentDepth is < 0 or >= TreeDepthMaskBits || (window.DC.TreeHasStackDataDepthMask & (1u << parentDepth)) == 0)
+            return;
+        ref var parent = ref context.TreeNodeStack.AsSpan()[^1];
+        var style = context.Style;
+        var x1 = float.Truncate(parent.DrawLinesX1);
+        var x2 = float.Truncate(target.X - style.ItemInnerSpacing.X);
+        var y = float.Truncate(target.Y);
+        var rounding = style.TreeLinesRounding > 0 ? float.Max(0, float.Min(x2 - x1, style.TreeLinesRounding)) : 0;
+        parent.DrawLinesToNodesY2 = float.Max(parent.DrawLinesToNodesY2, y - rounding);
+        if (!visible || x1 >= x2)
+            return;
+        var color = GetColorU32(GuiCol.TreeLines);
+        var drawList = window.DrawList;
+        if (rounding <= 0)
+        {
+            drawList.AddLine(new Vector2(x1, y), new Vector2(x2, y), color, style.TreeLinesSize);
+            return;
+        }
+
+        const int arcFromLeft = GuiDrawListSharedData.ArcFastSampleCount / 2;
+        const int arcToBottom = GuiDrawListSharedData.ArcFastSampleCount / 4;
+        x1 += Half + rounding;
+        drawList.PathArcToFast(new Vector2(x1, y - rounding), rounding, arcFromLeft, arcToBottom);
+        if (x1 < x2)
+            drawList.PathLineTo(new Vector2(x2, y));
+        drawList.PathStroke(color, GuiDrawFlags.None, style.TreeLinesSize);
+    }
+
+    /// <summary>Draws the vertical line of an open node at its <see cref="TreePop"/>: to its lowest child node, or past all its items.</summary>
+    private static void TreeNodeDrawLineToTreePop(GuiContext context, GuiWindow window, in GuiTreeNodeStackData data)
+    {
+        var style = context.Style;
+        var y1 = float.Max(data.DrawLinesY1, window.ClipRect.Min.Y);
+        var y2 = data.DrawLinesToNodesY2;
+        if ((data.Flags & GuiTreeNodeFlags.DrawLinesFull) != 0)
+        {
+            var fullY2 = float.Truncate(window.DC.CursorPos.Y - style.ItemSpacing.Y - (context.FontSize * Half));
+            if (y2 + style.ItemSpacing.Y + style.TreeLinesRounding < fullY2)
+                y2 = fullY2;
+        }
+
+        y2 = float.Min(y2, window.ClipRect.Max.Y);
+        if (y2 <= y1)
+            return;
+        var x = float.Truncate(data.DrawLinesX1);
+        window.DrawList.AddLine(new Vector2(x, y1), new Vector2(x, y2), GetColorU32(GuiCol.TreeLines), style.TreeLinesSize);
     }
 }

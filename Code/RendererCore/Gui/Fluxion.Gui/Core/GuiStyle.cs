@@ -204,6 +204,9 @@ public sealed class GuiStyle
     /// <summary>The thickness of the lines of trees.</summary>
     public float TreeLinesSize = 1;
 
+    /// <summary>The radius of the corners where the lines of trees turn to a child node; 0 for square corners.</summary>
+    public float TreeLinesRounding;
+
     /// <summary>The colors, indexed by <see cref="GuiCol"/>.</summary>
     public Vector4[] Colors { get; } = new Vector4[(int)GuiCol.Count];
 
@@ -224,7 +227,7 @@ public sealed class GuiStyle
             (other.SeparatorTextBorderSize, other.SeparatorTextAlign, other.SeparatorTextPadding, other.ImageBorderSize, other.MouseCursorScale, other.LogSliderDeadzone, other.ColumnsMinSpacing);
         (HoverStationaryDelay, HoverDelayShort, HoverDelayNormal, HoverFlagsForTooltipMouse, HoverFlagsForTooltipNav, DragDropTargetPadding, NavCursorThickness) =
             (other.HoverStationaryDelay, other.HoverDelayShort, other.HoverDelayNormal, other.HoverFlagsForTooltipMouse, other.HoverFlagsForTooltipNav, other.DragDropTargetPadding, other.NavCursorThickness);
-        (ColorButtonPosition, TreeLinesFlags, TreeLinesSize) = (other.ColorButtonPosition, other.TreeLinesFlags, other.TreeLinesSize);
+        (ColorButtonPosition, TreeLinesFlags, TreeLinesSize, TreeLinesRounding) = (other.ColorButtonPosition, other.TreeLinesFlags, other.TreeLinesSize, other.TreeLinesRounding);
         other.Colors.CopyTo(Colors, 0);
     }
 
@@ -257,6 +260,7 @@ public sealed class GuiStyle
         ColumnsMinSpacing = float.Round(ColumnsMinSpacing * factor);
         DragDropTargetPadding = float.Round(DragDropTargetPadding * factor);
         MouseCursorScale = float.Round(MouseCursorScale * factor);
+        TreeLinesRounding = float.Round(TreeLinesRounding * factor);
     }
 
     private static Vector2 Round(Vector2 value) => new(float.Round(value.X), float.Round(value.Y));

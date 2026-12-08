@@ -139,6 +139,12 @@ public sealed class GuiIO
     /// <summary>Writes the clipboard; by default a clipboard inside the process. A platform backend sets it to the operating system's.</summary>
     public Action<string>? SetClipboardTextFn { get; set; }
 
+    /// <summary>
+    /// Opens a link or a file with the program the operating system picks, for <see cref="Gui.TextLinkOpenURL"/>; false when it could not. By default
+    /// nothing opens; a platform backend sets it.
+    /// </summary>
+    public Func<string, bool>? PlatformOpenInShellFn { get; set; }
+
     /// <summary>Hears what the UI warns about, such as a window that was begun and not ended; by default nothing does.</summary>
     public Action<string>? WarningFn { get; set; }
 

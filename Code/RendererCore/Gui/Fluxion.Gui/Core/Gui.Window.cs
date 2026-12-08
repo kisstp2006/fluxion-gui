@@ -44,6 +44,7 @@ public static partial class Gui
         context.CurrentWindowStack.RemoveLast();
         if ((window.Flags & GuiWindowFlags.Popup) != 0 && !context.BeginPopupStack.IsEmpty)
             context.BeginPopupStack.RemoveLast();
+        (context.LastItemId, context.LastItemRect, context.LastItemStatus, context.LastItemAllowOverlap) = window.ParentLastItem;
         SetCurrentWindow(context, context.CurrentWindowStack.IsEmpty ? null : context.CurrentWindowStack.Last());
     }
 
@@ -53,6 +54,7 @@ public static partial class Gui
         var parent = context.CurrentWindow;
         var window = context.FindWindowById(id) ?? CreateWindow(context, name, id);
         var firstBegin = window.LastFrameActive != context.FrameCount;
+        window.ParentLastItem = (context.LastItemId, context.LastItemRect, context.LastItemStatus, context.LastItemAllowOverlap);
         if (!firstBegin)
         {
             context.CurrentWindowStack.Add(window);

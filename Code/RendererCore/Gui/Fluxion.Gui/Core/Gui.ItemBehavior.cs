@@ -12,6 +12,8 @@ public static partial class Gui
         context.LastItemId = id;
         context.LastItemRect = rect;
         context.LastItemStatus = GuiItemStatusFlags.None;
+        context.LastItemAllowOverlap = context.NextItemData.AllowOverlap;
+        context.NextItemData.AllowOverlap = false;
         window.WriteAccessed = true;
         if (id != 0)
             KeepAliveID(id);
@@ -23,7 +25,11 @@ public static partial class Gui
         return true;
     }
 
-    internal static bool ItemHoverable(GuiRect rect, uint id, bool ignorePopups = false)
+    /// <summary>
+    /// True when the mouse is over <paramref name="rect"/> and nothing blocks it; then <paramref name="id"/> becomes hovered. An item that allows
+    /// overlap lets items submitted after it take the mouse, and is only hovered when it was the hovered item of the last frame, a front-to-back test.
+    /// </summary>
+    internal static bool ItemHoverable(GuiRect rect, uint id, bool ignorePopups = false, bool allowOverlap = false)
     {
         var context = Context;
         var window = context.CurrentWindow!;
@@ -37,9 +43,13 @@ public static partial class Gui
             return false;
         if (context.DisabledStackSize > 0)
             return false;
-        if (id != 0)
-            SetHoveredID(id);
-        return true;
+        if (id == 0)
+            return true;
+        SetHoveredID(id);
+        if (!allowOverlap && !(context.LastItemAllowOverlap && context.LastItemId == id))
+            return true;
+        context.HoveredIdAllowOverlap = true;
+        return context.HoveredIdPreviousFrame == id;
     }
 
     internal static bool ButtonBehavior(GuiRect rect, uint id, out bool hovered, out bool held, GuiButtonFlags flags = GuiButtonFlags.None)
@@ -51,9 +61,10 @@ public static partial class Gui
         if (context.ButtonRepeatStackSize > 0)
             flags |= GuiButtonFlags.Repeat;
         var disabled = (flags & GuiButtonFlags.Disabled) != 0 || context.DisabledStackSize > 0;
-        hovered = !disabled && ItemHoverable(rect, id) && ((flags & GuiButtonFlags.AllowWhenBlockedByActiveItem) != 0 || context.ActiveId == 0 || context.ActiveId == id);
-        if ((flags & GuiButtonFlags.AllowOverlap) != 0 && hovered)
-            context.HoveredIdAllowOverlap = true;
+        if ((flags & GuiButtonFlags.AllowOverlap) != 0 && context.LastItemId == id)
+            context.LastItemAllowOverlap = true;
+        hovered = !disabled && ItemHoverable(rect, id, false, (flags & GuiButtonFlags.AllowOverlap) != 0)
+            && ((flags & GuiButtonFlags.AllowWhenBlockedByActiveItem) != 0 || context.ActiveId == 0 || context.ActiveId == id);
         held = false;
         var pressed = (flags & GuiButtonFlags.PressedOnDragDropHold) != 0 && DragDropHoldBehavior(context, window, id, ref hovered);
         if (hovered)
