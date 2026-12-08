@@ -15,4 +15,13 @@ public struct GuiDrawCmd
 
     /// <summary>The number of indices, three per triangle.</summary>
     public uint ElemCount;
+
+    /// <summary>When set, the renderer calls it instead of drawing, for drawing of the application's own between the UI's triangles.</summary>
+    public GuiDrawCallback? UserCallback;
+
+    /// <summary>The data the application gave with <see cref="UserCallback"/>.</summary>
+    public object? UserCallbackData;
 }
+
+/// <summary>Drawing of the application's own in a draw list; see <see cref="GuiDrawList.AddCallback"/>.</summary>
+public delegate void GuiDrawCallback(GuiDrawList drawList, in GuiDrawCmd command);

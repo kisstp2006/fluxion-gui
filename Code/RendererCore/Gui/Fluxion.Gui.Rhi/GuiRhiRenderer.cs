@@ -171,6 +171,18 @@ public sealed class GuiRhiRenderer : IDisposable
         Stats = new GuiRhiStats(drawCalls, drawData.TotalVtxCount, drawData.TotalIdxCount);
     }
 
+    /// <summary>The command list the UI is recorded into, for draw callbacks that record drawing of their own between the UI's triangles.</summary>
+    public CommandList CommandList => _commands;
+
+    private void SetRenderState(uint width, uint height)
+    {
+        _commands.SetViewport(new Viewport(0, 0, width, height));
+        _commands.SetPipeline(_pipeline);
+        _commands.SetUniformBuffer(FrameSlot, _frame);
+        _commands.SetVertexBuffer(0, _vertexBuffer);
+        _commands.SetIndexBuffer(_indexBuffer, IndexFormat.U32);
+    }
+
     private int RecordDraws(GuiDrawData drawData, uint width, uint height)
     {
         var displayPos = drawData.DisplayPos;
@@ -178,12 +190,7 @@ public sealed class GuiRhiRenderer : IDisposable
         var scale = new Vector2(2, -2) / displaySize;
         Span<Vector4> transform = [new Vector4(scale, -1 - (displayPos.X * scale.X), 1 - (displayPos.Y * scale.Y))];
         _device.UpdateBuffer<Vector4>(_frame, 0, transform);
-        _commands.SetViewport(new Viewport(0, 0, width, height));
-        _commands.SetPipeline(_pipeline);
-        _commands.SetUniformBuffer(FrameSlot, _frame);
-        _commands.SetVertexBuffer(0, _vertexBuffer);
-        _commands.SetIndexBuffer(_indexBuffer, IndexFormat.U32);
-
+        SetRenderState(width, height);
         var framebufferScale = drawData.FramebufferScale;
         var bound = ulong.MaxValue;
         var (drawCalls, firstVertex, firstIndex) = (0, 0, 0);
@@ -191,6 +198,16 @@ public sealed class GuiRhiRenderer : IDisposable
         {
             foreach (ref readonly var command in list.CmdBuffer.AsSpan())
             {
+                if (command.UserCallback is { } callback)
+                {
+                    if (callback == GuiDrawList.ResetRenderState)
+                        SetRenderState(width, height);
+                    else
+                        callback(list, command);
+                    bound = ulong.MaxValue;
+                    continue;
+                }
+
                 if (command.ElemCount == 0)
                     continue;
                 var min = Vector2.Max((new Vector2(command.ClipRect.X, command.ClipRect.Y) - displayPos) * framebufferScale, Vector2.Zero);

@@ -29,10 +29,10 @@ public sealed partial class GuiDrawList : IDisposable
     }
 
     /// <summary>The draw commands.</summary>
-    public GuiList<GuiDrawCmd> CmdBuffer { get; } = new();
+    public GuiList<GuiDrawCmd> CmdBuffer { get; private set; } = new();
 
     /// <summary>The indices, three per triangle.</summary>
-    public GuiList<uint> IdxBuffer { get; } = new();
+    public GuiList<uint> IdxBuffer { get; private set; } = new();
 
     /// <summary>The vertices.</summary>
     public GuiList<GuiDrawVert> VtxBuffer { get; } = new();
@@ -61,6 +61,7 @@ public sealed partial class GuiDrawList : IDisposable
         _clipRectStack.Clear();
         _textureIdStack.Clear();
         _path.Clear();
+        (_channelCount, _channelCurrent) = (1, 0);
         Flags = _data.InitialFlags;
         _currentClipRect = _data.ClipRectFullscreen;
         _currentTextureId = default;
@@ -176,7 +177,7 @@ public sealed partial class GuiDrawList : IDisposable
     /// <summary>Removes the empty command at the end; the context calls it before the list is rendered.</summary>
     public void FinishFrame()
     {
-        if (CmdBuffer.Count > 0 && CmdBuffer.Last().ElemCount == 0)
+        if (CmdBuffer.Count > 0 && CmdBuffer.Last().ElemCount == 0 && CmdBuffer.Last().UserCallback is null)
             CmdBuffer.RemoveLast();
     }
 
@@ -190,6 +191,10 @@ public sealed partial class GuiDrawList : IDisposable
         _textureIdStack.Dispose();
         _path.Dispose();
         _normals.Dispose();
+        _triangulation.Dispose();
+        foreach (var channel in _channels)
+            channel.Dispose();
+        _channels.Dispose();
     }
 
     /// <summary>Writes the six indices of the quad <paramref name="a"/>, <paramref name="b"/>, <paramref name="c"/>, <paramref name="d"/> as two triangles.</summary>
@@ -206,7 +211,7 @@ public sealed partial class GuiDrawList : IDisposable
     private void OnChangedHeader()
     {
         ref var command = ref CmdBuffer.Last();
-        if (command.ElemCount != 0)
+        if (command.ElemCount != 0 || command.UserCallback is not null)
         {
             if (command.ClipRect != _currentClipRect || command.TextureId != _currentTextureId)
                 AddDrawCmd();
@@ -218,7 +223,7 @@ public sealed partial class GuiDrawList : IDisposable
         if (CmdBuffer.Count < 2)
             return;
         var previous = CmdBuffer[CmdBuffer.Count - 2];
-        if (previous.ClipRect == _currentClipRect && previous.TextureId == _currentTextureId && previous.IdxOffset + previous.ElemCount == command.IdxOffset)
+        if (previous.ClipRect == _currentClipRect && previous.TextureId == _currentTextureId && previous.IdxOffset + previous.ElemCount == command.IdxOffset && previous.UserCallback is null)
             CmdBuffer.RemoveLast();
     }
 
