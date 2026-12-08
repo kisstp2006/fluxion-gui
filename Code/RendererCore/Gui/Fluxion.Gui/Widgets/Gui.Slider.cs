@@ -127,6 +127,26 @@ public static partial class Gui
         return changed;
     }
 
+    /// <summary>A vertical slider of <paramref name="size"/> for a float; the top is <paramref name="max"/>.</summary>
+    public static bool VSliderFloat(string label, Vector2 size, ref float value, float min, float max, string format = DefaultFloatFormat, GuiSliderFlags flags = GuiSliderFlags.None)
+    {
+        double scalar = value;
+        var changed = VSliderScalar(label, size, ref scalar, min, max, format, flags, false);
+        if (changed)
+            value = (float)scalar;
+        return changed;
+    }
+
+    /// <summary>A vertical slider of <paramref name="size"/> for an integer; the top is <paramref name="max"/>.</summary>
+    public static bool VSliderInt(string label, Vector2 size, ref int value, int min, int max, string format = DefaultIntFormat, GuiSliderFlags flags = GuiSliderFlags.None)
+    {
+        double scalar = value;
+        var changed = VSliderScalar(label, size, ref scalar, min, max, format, flags, true);
+        if (changed)
+            value = (int)scalar;
+        return changed;
+    }
+
     internal static bool SliderScalar(string label, ref double value, double min, double max, string format, GuiSliderFlags flags, bool isInteger)
     {
         var context = Context;
@@ -135,6 +155,8 @@ public static partial class Gui
             return false;
         var style = context.Style;
         var id = window.GetID(label);
+        if (context.TempInputId == id)
+            return TempInputScalar(context, label, id, ref value, format, flags, isInteger, min, max);
         var width = CalcItemWidth();
         context.NextItemData.HasWidth = false;
         var text = FindRenderedText(label);
@@ -144,44 +166,80 @@ public static partial class Gui
         ItemSize(total, style.FramePadding.Y);
         if (!ItemAdd(total, id))
             return false;
-        var hovered = ItemHoverable(frame, id);
-        if (hovered && IsMouseClicked(GuiMouseButton.Left))
-        {
-            SetActiveID(id, window);
-            FocusWindow(window);
-        }
-
-        var changed = SliderBehavior(context, frame, id, ref value, min, max, format, flags, isInteger, out var grab);
-        if (changed)
-            MarkItemEdited(id);
-        var active = context.ActiveId == id;
-        RenderFrame(frame.Min, frame.Max, GetColorU32(active ? GuiCol.FrameBgActive : hovered ? GuiCol.FrameBgHovered : GuiCol.FrameBg), true, style.FrameRounding);
-        if (grab.Max.X > grab.Min.X)
-            window.DrawList.AddRectFilled(grab.Min, grab.Max, GetColorU32(active ? GuiCol.SliderGrabActive : GuiCol.SliderGrab), style.GrabRounding);
-        Span<char> buffer = stackalloc char[FormatBufferSize];
-        var written = GuiFormat.Format(buffer, format, value);
-        RenderTextClipped(frame.Min, frame.Max, buffer[..written], CalcTextSize(buffer[..written]), new Vector2(Half), frame);
+        var changed = SliderCore(context, window, frame, id, ref value, min, max, format, flags, isInteger, false);
         if (labelSize.X > 0)
             RenderText(new Vector2(frame.Max.X + style.ItemInnerSpacing.X, frame.Min.Y + style.FramePadding.Y), text, false);
         return changed;
     }
 
-    private static bool SliderBehavior(GuiContext context, GuiRect frame, uint id, ref double value, double min, double max, string format, GuiSliderFlags flags, bool isInteger, out GuiRect grab)
+    private static bool VSliderScalar(string label, Vector2 size, ref double value, double min, double max, string format, GuiSliderFlags flags, bool isInteger)
+    {
+        var context = Context;
+        var window = context.CurrentWindow!;
+        if (window.SkipItems)
+            return false;
+        var style = context.Style;
+        var id = window.GetID(label);
+        var text = FindRenderedText(label);
+        var labelSize = CalcTextSize(text);
+        var frame = new GuiRect(window.DC.CursorPos, window.DC.CursorPos + size);
+        var total = new GuiRect(frame.Min, frame.Max + new Vector2(labelSize.X > 0 ? style.ItemInnerSpacing.X + labelSize.X : 0, 0));
+        ItemSize(total, style.FramePadding.Y);
+        if (!ItemAdd(frame, id))
+            return false;
+        var changed = SliderCore(context, window, frame, id, ref value, min, max, format, flags | GuiSliderFlags.NoInput, isInteger, true);
+        if (labelSize.X > 0)
+            RenderText(new Vector2(frame.Max.X + style.ItemInnerSpacing.X, frame.Min.Y + style.FramePadding.Y), text, false);
+        return changed;
+    }
+
+    private static bool SliderCore(GuiContext context, GuiWindow window, GuiRect frame, uint id, ref double value, double min, double max, string format, GuiSliderFlags flags, bool isInteger, bool vertical)
+    {
+        var style = context.Style;
+        var hovered = ItemHoverable(frame, id);
+        if (hovered && IsMouseClicked(GuiMouseButton.Left))
+        {
+            if ((flags & GuiSliderFlags.NoInput) == 0 && context.IO.KeyCtrl)
+                StartTempInput(context, id);
+            SetActiveID(id, window);
+            FocusWindow(window);
+        }
+
+        var changed = SliderBehavior(context, frame, id, ref value, min, max, format, flags, isInteger, vertical, out var grab);
+        if (changed)
+            MarkItemEdited(id);
+        var active = context.ActiveId == id;
+        RenderFrame(frame.Min, frame.Max, GetColorU32(active ? GuiCol.FrameBgActive : hovered ? GuiCol.FrameBgHovered : GuiCol.FrameBg), true, style.FrameRounding);
+        if (grab.Max.X > grab.Min.X && grab.Max.Y > grab.Min.Y)
+            window.DrawList.AddRectFilled(grab.Min, grab.Max, GetColorU32(active ? GuiCol.SliderGrabActive : GuiCol.SliderGrab), style.GrabRounding);
+        Span<char> buffer = stackalloc char[FormatBufferSize];
+        var written = GuiFormat.Format(buffer, format, value);
+        var align = vertical ? new Vector2(Half, 0) : new Vector2(Half);
+        var textMin = vertical ? new Vector2(frame.Min.X, frame.Min.Y + style.FramePadding.Y) : frame.Min;
+        RenderTextClipped(textMin, frame.Max, buffer[..written], CalcTextSize(buffer[..written]), align, frame);
+        return changed;
+    }
+
+    private static bool SliderBehavior(GuiContext context, GuiRect frame, uint id, ref double value, double min, double max, string format, GuiSliderFlags flags, bool isInteger, bool vertical,
+        out GuiRect grab)
     {
         var style = context.Style;
         var range = double.Abs(max - min);
-        var length = frame.Width - (GrabPadding * 2);
+        var length = (vertical ? frame.Height : frame.Width) - (GrabPadding * 2);
         var grabSize = isInteger && range > 0 ? float.Max(length / (float)(range + 1), style.GrabMinSize) : style.GrabMinSize;
         grabSize = float.Min(grabSize, length);
         var usable = length - grabSize;
-        var usableMin = frame.Min.X + GrabPadding + (grabSize * Half);
+        var usableMin = (vertical ? frame.Min.Y : frame.Min.X) + GrabPadding + (grabSize * Half);
         var logarithmic = (flags & GuiSliderFlags.Logarithmic) != 0 && min > 0 && max > 0;
         var changed = false;
         if (context.ActiveId == id)
         {
             if (context.IO.MouseDown[0])
             {
-                var fraction = usable > 0 ? double.Clamp((context.IO.MousePos.X - usableMin) / usable, 0, 1) : 0;
+                var mouse = vertical ? context.IO.MousePos.Y : context.IO.MousePos.X;
+                var fraction = usable > 0 ? double.Clamp((mouse - usableMin) / usable, 0, 1) : 0;
+                if (vertical)
+                    fraction = 1 - fraction;
                 var target = logarithmic ? min * double.Pow(max / min, fraction) : min + ((max - min) * fraction);
                 target = isInteger ? double.Round(target) : (flags & GuiSliderFlags.NoRoundToFormat) != 0 ? target : GuiFormat.RoundToFormat(format, target);
                 if (target != value)
@@ -196,15 +254,19 @@ public static partial class Gui
             }
         }
 
-        if ((flags & GuiSliderFlags.AlwaysClamp) != 0 && min < max && (value < min || value > max))
+        var ratio = range > 0 ? (logarithmic ? double.Log(value / min) / double.Log(max / min) : (value - min) / (max - min)) : 0;
+        ratio = double.Clamp(ratio, 0, 1);
+        if (vertical)
         {
-            value = double.Clamp(value, min, max);
-            changed = true;
+            var center = usableMin + ((float)(1 - ratio) * usable);
+            grab = new GuiRect(frame.Min.X + GrabPadding, center - (grabSize * Half), frame.Max.X - GrabPadding, center + (grabSize * Half));
+        }
+        else
+        {
+            var center = usableMin + ((float)ratio * usable);
+            grab = new GuiRect(center - (grabSize * Half), frame.Min.Y + GrabPadding, center + (grabSize * Half), frame.Max.Y - GrabPadding);
         }
 
-        var ratio = range > 0 ? (logarithmic ? double.Log(value / min) / double.Log(max / min) : (value - min) / (max - min)) : 0;
-        var center = usableMin + ((float)double.Clamp(ratio, 0, 1) * usable);
-        grab = new GuiRect(center - (grabSize * Half), frame.Min.Y + GrabPadding, center + (grabSize * Half), frame.Max.Y - GrabPadding);
         return changed;
     }
 }

@@ -80,6 +80,9 @@ internal static class Program
         ("Fonts", "PushPop", FontTest.PushPop),
         ("Fonts", "MergeAndOnDemand", FontTest.MergeAndOnDemand),
         ("Fonts", "AtlasWidth", FontTest.AtlasWidth),
+        ("Widgets", "ScalarTypes", ScalarTest.Types),
+        ("Widgets", "TypeIntoDragAndSlider", ScalarTest.TypeIntoDragAndSlider),
+        ("Widgets", "RangesAndVertical", ScalarTest.RangesAndVertical),
     ];
 
     private static int Main(string[] filters)

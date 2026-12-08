@@ -44,6 +44,16 @@ public static class GuiFormat
         return length;
     }
 
+    /// <summary>Writes only the number of the format, without its other text and padding, as a text field to type the value into shows it.</summary>
+    public static int FormatNumberOnly(Span<char> destination, ReadOnlySpan<char> format, double value)
+    {
+        var start = FindSpecifier(format);
+        if (start < 0)
+            return FormatNumber(destination, value, 0, DefaultFloatPrecision, 'f', false);
+        ParseSpecifier(format, start, out _, out var precision, out var type, out _);
+        return FormatNumber(destination, value, 0, precision, type, false);
+    }
+
     /// <summary>The number of decimals that the format shows; 0 for integer formats.</summary>
     public static int GetPrecision(ReadOnlySpan<char> format)
     {

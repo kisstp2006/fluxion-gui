@@ -119,6 +119,8 @@ public static partial class Gui
             return false;
         var style = context.Style;
         var id = window.GetID(label);
+        if (context.TempInputId == id)
+            return TempInputScalar(context, label, id, ref value, format, flags, isInteger, min, max);
         var width = CalcItemWidth();
         context.NextItemData.HasWidth = false;
         var text = FindRenderedText(label);
@@ -131,35 +133,14 @@ public static partial class Gui
         var hovered = ItemHoverable(frame, id);
         if (hovered && IsMouseClicked(GuiMouseButton.Left))
         {
+            if ((flags & GuiSliderFlags.NoInput) == 0 && (context.IO.KeyCtrl || IsMouseDoubleClicked(GuiMouseButton.Left)))
+                StartTempInput(context, id);
             SetActiveID(id, window);
             FocusWindow(window);
             context.DragAccumulator = 0;
         }
 
-        var changed = false;
-        if (context.ActiveId == id)
-        {
-            if (!context.IO.MouseDown[0])
-            {
-                ClearActiveID();
-            }
-            else if (context.IO.MouseDelta.X != 0)
-            {
-                var factor = context.IO.KeyShift ? DragFastFactor : context.IO.KeyAlt ? DragSlowFactor : 1;
-                context.DragAccumulator += context.IO.MouseDelta.X * speed * factor;
-                var target = value + context.DragAccumulator;
-                target = isInteger ? double.Round(target) : (flags & GuiSliderFlags.NoRoundToFormat) != 0 ? target : GuiFormat.RoundToFormat(format, target);
-                if (min < max)
-                    target = double.Clamp(target, min, max);
-                context.DragAccumulator -= (float)(target - value);
-                if (target != value)
-                {
-                    value = target;
-                    changed = true;
-                }
-            }
-        }
-
+        var changed = DragBehavior(context, id, ref value, speed, min, max, format, flags, isInteger);
         if (changed)
             MarkItemEdited(id);
         if (hovered || context.ActiveId == id)
@@ -170,6 +151,109 @@ public static partial class Gui
         RenderTextClipped(frame.Min, frame.Max, buffer[..written], CalcTextSize(buffer[..written]), new Vector2(Half), frame);
         if (labelSize.X > 0)
             RenderText(new Vector2(frame.Max.X + style.ItemInnerSpacing.X, frame.Min.Y + style.FramePadding.Y), text, false);
+        return changed;
+    }
+
+    /// <summary>Moves the value of the active drag with the mouse: by <paramref name="speed"/> per pixel, faster with Shift and slower with Alt.</summary>
+    private static bool DragBehavior(GuiContext context, uint id, ref double value, float speed, double min, double max, string format, GuiSliderFlags flags, bool isInteger)
+    {
+        if (context.ActiveId != id)
+            return false;
+        if (!context.IO.MouseDown[0])
+        {
+            ClearActiveID();
+            return false;
+        }
+
+        if (context.IO.MouseDelta.X == 0)
+            return false;
+        var io = context.IO;
+        var factor = (flags & GuiSliderFlags.NoSpeedTweaks) != 0 ? 1 : io.KeyShift ? DragFastFactor : io.KeyAlt ? DragSlowFactor : 1;
+        context.DragAccumulator += io.MouseDelta.X * speed * factor;
+        var target = value + context.DragAccumulator;
+        target = isInteger ? double.Round(target) : (flags & GuiSliderFlags.NoRoundToFormat) != 0 ? target : GuiFormat.RoundToFormat(format, target);
+        var ranged = min < max || (min == max && (flags & GuiSliderFlags.ClampZeroRange) != 0);
+        if (ranged && (flags & GuiSliderFlags.WrapAround) != 0 && min < max)
+        {
+            var span = max - min + (isInteger ? 1 : 0);
+            target = min + ((((target - min) % span) + span) % span);
+        }
+        else if (ranged)
+        {
+            target = double.Clamp(target, min, max);
+        }
+
+        context.DragAccumulator -= (float)(target - value);
+        if (ranged && (flags & GuiSliderFlags.WrapAround) != 0)
+            context.DragAccumulator = 0;
+        if (target == value)
+            return false;
+        value = target;
+        return true;
+    }
+
+    /// <summary>Drag fields for a range, a minimum and a maximum that cannot cross.</summary>
+    public static bool DragFloatRange2(string label, ref float currentMin, ref float currentMax, float speed = 1, float min = 0, float max = 0, string format = DefaultFloatFormat,
+        string? formatMax = null, GuiSliderFlags flags = GuiSliderFlags.None)
+    {
+        double low = currentMin, high = currentMax;
+        var changed = DragRange2(label, ref low, ref high, speed, min, max, format, formatMax ?? format, flags, false);
+        (currentMin, currentMax) = ((float)low, (float)high);
+        return changed;
+    }
+
+    /// <summary>Drag fields for an integer range, a minimum and a maximum that cannot cross.</summary>
+    public static bool DragIntRange2(string label, ref int currentMin, ref int currentMax, float speed = 1, int min = 0, int max = 0, string format = DefaultIntFormat,
+        string? formatMax = null, GuiSliderFlags flags = GuiSliderFlags.None)
+    {
+        double low = currentMin, high = currentMax;
+        var changed = DragRange2(label, ref low, ref high, speed, min, max, format, formatMax ?? format, flags, true);
+        (currentMin, currentMax) = ((int)low, (int)high);
+        return changed;
+    }
+
+    private static bool DragRange2(string label, ref double low, ref double high, float speed, double min, double max, string format, string formatMax, GuiSliderFlags flags, bool isInteger)
+    {
+        if (!BeginMultiComponent(label, 2, out var widths))
+            return false;
+        var unbounded = min >= max;
+        BeginComponent(0, widths);
+        var changed = DragScalar(string.Empty, ref low, speed, unbounded ? double.MinValue : min, unbounded ? high : double.Min(max, high), format, flags | GuiSliderFlags.ClampZeroRange, isInteger);
+        PopID();
+        BeginComponent(1, widths);
+        changed |= DragScalar(string.Empty, ref high, speed, unbounded ? low : double.Max(min, low), unbounded ? double.MaxValue : max, formatMax, flags | GuiSliderFlags.ClampZeroRange, isInteger);
+        PopID();
+        EndMultiComponent(label);
+        return changed;
+    }
+
+    /// <summary>Turns the drag or slider with the id into a text field from the next frame on, to type its value.</summary>
+    private static void StartTempInput(GuiContext context, uint id)
+    {
+        context.TempInputId = id;
+        context.TempInputFocusPending = true;
+    }
+
+    /// <summary>The text field that a drag or slider turns into for typing its value; it turns back when it loses the focus.</summary>
+    private static bool TempInputScalar(GuiContext context, string label, uint id, ref double value, string format, GuiSliderFlags flags, bool isInteger, double min, double max)
+    {
+        if (context.TempInputFocusPending)
+        {
+            context.FocusRequestId = id;
+            context.TempInputFocusPending = false;
+            ClearActiveID();
+        }
+
+        Span<char> buffer = stackalloc char[FormatBufferSize];
+        var written = GuiFormat.FormatNumberOnly(buffer, format, value);
+        var changed = InputTextCore(label, default, buffer[..written], FormatBufferSize, default, GuiInputTextFlags.CharsScientific | GuiInputTextFlags.AutoSelectAll, false, out _)
+            && ApplyParsedValue(context, ref value, isInteger);
+        if (changed && (flags & GuiSliderFlags.ClampOnInput) != 0 && min < max)
+            value = double.Clamp(value, min, max);
+        if (context.ActiveId != id && context.FocusRequestId != id)
+            context.TempInputId = 0;
+        if (changed)
+            MarkItemEdited(id);
         return changed;
     }
 
