@@ -159,4 +159,78 @@ internal static class TextInputTest
         ui.Type("2.25");
         Test.Float(number, 2.25, 1e-6);
     });
+
+    internal static void UndoRedo() => UITestContext.Run(static ui =>
+    {
+        var text = "one";
+        GuiRect field = default;
+        ui.Build = () =>
+        {
+            WidgetTest.BeginTestWindow();
+            Gui.InputText("Text", ref text);
+            field = WidgetTest.LastItem();
+            Gui.End();
+        };
+        ui.Frames(2);
+        ui.Click(new Vector2(field.Min.X + 150, field.Center.Y));
+        foreach (var character in " two three")
+            ui.Type(character.ToString());
+        Test.String(text, "one two three");
+        ui.Key(GuiKey.Z, true);
+        Test.String(text, "one two");
+        ui.Key(GuiKey.Z, true);
+        Test.String(text, "one");
+        ui.Key(GuiKey.Z, true);
+        Test.String(text, "one");
+        ui.Key(GuiKey.Y, true);
+        Test.String(text, "one two");
+        ui.Key(GuiKey.Backspace, true);
+        Test.String(text, "one ");
+        ui.Key(GuiKey.Z, true, true);
+        Test.String(text, "one ");
+        ui.Key(GuiKey.Z, true);
+        Test.String(text, "one two");
+        ui.Key(GuiKey.Z, true, true);
+        Test.String(text, "one ");
+        ui.Key(GuiKey.A, true);
+        ui.Type("x");
+        ui.Key(GuiKey.Z, true);
+        Test.String(text, "one ");
+    });
+
+    internal static void Preedit() => UITestContext.Run(static ui =>
+    {
+        var text = "ab";
+        var ime = default(GuiPlatformImeData);
+        var calls = 0;
+        ui.IO.SetPlatformImeDataFn = data => (ime, calls) = (data, calls + 1);
+        GuiRect field = default;
+        ui.Build = () =>
+        {
+            WidgetTest.BeginTestWindow();
+            Gui.InputText("Text", ref text);
+            field = WidgetTest.LastItem();
+            Gui.End();
+        };
+        ui.Frames(2);
+        Test.Bool(!ime.WantVisible);
+        ui.Click(new Vector2(field.Min.X + 150, field.Center.Y));
+        ui.Frame();
+        Test.Bool(ime.WantVisible && ime.InputPos.X > field.Min.X && ime.InputLineHeight > 0);
+        var before = ime.InputPos.X;
+        var callsBefore = calls;
+        ui.Frames(3);
+        Test.Int(calls, callsBefore);
+        ui.IO.AddInputPreedit("xyz", 3);
+        ui.Frame();
+        Test.Bool(ime.InputPos.X > before + 10);
+        Test.String(text, "ab");
+        ui.IO.AddInputPreedit(default, 0);
+        ui.IO.AddInputCharacters("xyz");
+        ui.Frame();
+        Test.String(text, "abxyz");
+        ui.Key(GuiKey.Escape);
+        ui.Frame();
+        Test.Bool(!ime.WantVisible);
+    });
 }

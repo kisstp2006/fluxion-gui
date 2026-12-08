@@ -91,6 +91,17 @@ public sealed class GuiList<T> : IDisposable
         _count++;
     }
 
+    /// <summary>Inserts <paramref name="values"/> at <paramref name="index"/>, moving the later elements back; the values may not come from this list.</summary>
+    public void InsertRange(int index, ReadOnlySpan<T> values)
+    {
+        ArgumentOutOfRangeException.ThrowIfGreaterThan((uint)index, (uint)_count, nameof(index));
+        if (_count + values.Length > _items.Length)
+            Grow(_count + values.Length);
+        _items.AsSpan(index, _count - index).CopyTo(_items.AsSpan(index + values.Length));
+        values.CopyTo(_items.AsSpan(index));
+        _count += values.Length;
+    }
+
     /// <summary>Removes <paramref name="count"/> elements at <paramref name="index"/>, moving the later ones forward.</summary>
     public void RemoveAt(int index, int count = 1)
     {

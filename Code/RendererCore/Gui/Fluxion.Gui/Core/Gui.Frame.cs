@@ -28,6 +28,7 @@ public static partial class Gui
         context.ActiveIdPreviousFrameIsAlive = context.ActiveIdIsAlive != 0;
         context.ActiveIdIsAlive = 0;
         NewFrameDragDrop(context);
+        context.PlatformImeData = context.PlatformImeData with { WantVisible = false };
         context.ActiveIdPreviousFrameHasBeenEdited = context.ActiveIdHasBeenEditedBefore;
         context.ActiveIdHasBeenEditedThisFrame = false;
         context.ActiveIdJustActivated = false;
@@ -88,6 +89,12 @@ public static partial class Gui
         }
 
         EndFrameDragDrop(context);
+        if (context.PlatformImeData != context.PlatformImeDataPrevious)
+        {
+            context.PlatformImeDataPrevious = context.PlatformImeData;
+            context.IO.SetPlatformImeDataFn?.Invoke(context.PlatformImeData);
+        }
+
         if (context.FallbackWindow is { } fallback)
         {
             if (!fallback.WriteAccessed)

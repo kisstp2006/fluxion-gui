@@ -74,6 +74,15 @@ public sealed class GuiIO
     /// <summary>The scale of all text.</summary>
     public float FontGlobalScale = 1;
 
+    /// <summary>
+    /// The text the input method is composing and has not given yet, such as a Japanese word before it is chosen; the active text field shows it at
+    /// its cursor. Set it with <see cref="AddInputPreedit"/>.
+    /// </summary>
+    public ReadOnlySpan<char> PreeditText => _preedit.AsSpan();
+
+    /// <summary>Where in <see cref="PreeditText"/> the input method's cursor is.</summary>
+    public int PreeditCursor { get; private set; }
+
     /// <summary>The font of the windows; null uses the first font of the atlas.</summary>
     public GuiFont? FontDefault;
 
@@ -121,6 +130,8 @@ public sealed class GuiIO
 
     /// <summary>The characters typed since the last frame.</summary>
     public GuiList<char> InputQueueCharacters { get; } = new();
+
+    private readonly GuiList<char> _preedit = new();
 
     /// <summary>Reads the clipboard; by default a clipboard inside the process. A platform backend sets it to the operating system's.</summary>
     public Func<string>? GetClipboardTextFn { get; set; }
@@ -211,6 +222,16 @@ public sealed class GuiIO
         KeyShift = IsKeyDown(GuiKey.LeftShift) || IsKeyDown(GuiKey.RightShift) || IsKeyDown(GuiKey.ReservedForModShift);
         KeyAlt = IsKeyDown(GuiKey.LeftAlt) || IsKeyDown(GuiKey.RightAlt) || IsKeyDown(GuiKey.ReservedForModAlt);
         KeySuper = IsKeyDown(GuiKey.LeftSuper) || IsKeyDown(GuiKey.RightSuper) || IsKeyDown(GuiKey.ReservedForModSuper);
+    }
+
+    internal void DisposePreedit() => _preedit.Dispose();
+
+    /// <summary>Sets the text the input method is composing and its cursor; empty text ends the composition. The characters it gives come as <see cref="AddInputCharacter(uint)"/>.</summary>
+    public void AddInputPreedit(ReadOnlySpan<char> text, int cursor)
+    {
+        _preedit.Clear();
+        _preedit.AddRange(text);
+        PreeditCursor = int.Clamp(cursor, 0, text.Length);
     }
 
     /// <summary>The application gained or lost the focus; losing it releases all keys and buttons.</summary>

@@ -40,9 +40,7 @@ public sealed class GuiInputTextCallbackData
         count = int.Clamp(count, 0, state.Text.Count - position);
         if (count == 0)
             return;
-        state.Text.RemoveAt(position, count);
-        state.MoveCursor(position, false);
-        state.Edited = true;
+        state.Replace(position, count, default);
     }
 
     /// <summary>Inserts characters at <paramref name="position"/> and moves the cursor behind them; the length limit of the field applies.</summary>

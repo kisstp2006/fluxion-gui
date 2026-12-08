@@ -93,6 +93,10 @@ public sealed class GuiPlatformBackend : IDisposable
             case EventKind.Focus:
                 io.AddFocusEvent(platformEvent.State.Value);
                 return true;
+            case EventKind.Preedit:
+                var preedit = _platform.Preedit;
+                io.AddInputPreedit(preedit.Text, preedit.CursorBegin);
+                return true;
             default:
                 return false;
         }

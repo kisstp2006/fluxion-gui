@@ -96,6 +96,8 @@ public sealed partial class GuiContext
     internal float ScrollbarClickDeltaToGrabCenter;
     internal float DragAccumulator;
     internal uint TempInputId;
+    internal GuiPlatformImeData PlatformImeData;
+    internal GuiPlatformImeData PlatformImeDataPrevious;
     internal bool TempInputFocusPending;
     internal GuiTable? CurrentTable;
     internal float ComboHeightOverride;

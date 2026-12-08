@@ -161,6 +161,7 @@ public sealed partial class GuiContext : IDisposable
         ModalDimDrawList.Dispose();
         DrawData.CmdLists.Dispose();
         IO.InputQueueCharacters.Dispose();
+        IO.DisposePreedit();
         if (OwnsFontAtlas)
             FontAtlas.Dispose();
     }

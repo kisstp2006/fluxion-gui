@@ -47,6 +47,8 @@ internal static class Program
         ("Widgets", "InputTextClipboard", TextInputTest.InputTextClipboard),
         ("Widgets", "InputTextFlags", TextInputTest.InputTextFlags),
         ("Widgets", "InputScalar", TextInputTest.InputScalar),
+        ("Widgets", "InputTextUndoRedo", TextInputTest.UndoRedo),
+        ("Widgets", "InputTextPreedit", TextInputTest.Preedit),
         ("Widgets", "Button", WidgetTest.Button),
         ("Widgets", "Checkbox", WidgetTest.Checkbox),
         ("Widgets", "Slider", WidgetTest.Slider),

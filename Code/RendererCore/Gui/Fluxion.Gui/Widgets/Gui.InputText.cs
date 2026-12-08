@@ -151,6 +151,10 @@ public static partial class Gui
             state.DeleteBackward(word);
         else if (word && IsKeyPressed(GuiKey.A, false))
             state.SelectAll();
+        else if (word && !readOnly && IsKeyPressed(GuiKey.Z) && !shift)
+            state.Undo();
+        else if (word && !readOnly && (IsKeyPressed(GuiKey.Y) || (IsKeyPressed(GuiKey.Z) && shift)))
+            state.Redo();
         else if (word && (IsKeyPressed(GuiKey.C, false) || IsKeyPressed(GuiKey.X, false)) && state.HasSelection && (flags & GuiInputTextFlags.Password) == 0)
             CopySelection(context, state, IsKeyPressed(GuiKey.X, false) && !readOnly);
         else if (word && IsKeyPressed(GuiKey.V, false) && !readOnly)

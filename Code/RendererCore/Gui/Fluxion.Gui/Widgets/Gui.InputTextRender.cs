@@ -17,10 +17,19 @@ public static partial class Gui
         var inner = new GuiRect(frame.Min + style.FramePadding, frame.Max - style.FramePadding);
         var clip = new GuiRect(frame.Min + new Vector2(style.FramePadding.X * Half, 0), frame.Max - new Vector2(style.FramePadding.X * Half, 0));
         clip.ClipWith(window.ClipRect);
-        if ((flags & GuiInputTextFlags.Password) != 0)
+        var password = (flags & GuiInputTextFlags.Password) != 0;
+        if (password)
             text = MaskText(state, text);
         var scroll = active ? new Vector2(state.ScrollX, state.ScrollY) : Vector2.Zero;
         var origin = inner.Min - scroll;
+        var caret = state.Cursor;
+        var preedit = active && !password && (flags & GuiInputTextFlags.ReadOnly) == 0 ? context.IO.PreeditText : default;
+        if (!preedit.IsEmpty)
+        {
+            text = ComposePreedit(state, text, preedit);
+            caret = state.SelectionMin + context.IO.PreeditCursor;
+        }
+
         drawList.PushClipRect(clip.Min, clip.Max, true);
         if (text.IsEmpty && !hint.IsEmpty && !active)
         {
@@ -28,18 +37,37 @@ public static partial class Gui
         }
         else
         {
-            if (active && state.HasSelection)
+            if (active && state.HasSelection && preedit.IsEmpty)
                 RenderTextSelection(context, drawList, state, text, origin);
             drawList.AddText(context.Font, context.FontSize, origin, GetColorU32(GuiCol.Text), text);
         }
 
-        if (active && (!context.IO.ConfigInputTextCursorBlink || (state.CursorBlink % CursorBlinkPeriod) < CursorBlinkOnFraction))
+        if (!preedit.IsEmpty)
         {
-            var cursor = origin + GetTextOffset(context, text, state.Cursor, multiline);
-            drawList.AddLine(new Vector2(cursor.X, cursor.Y - 1), new Vector2(cursor.X, cursor.Y + context.FontSize - 2), GetColorU32(GuiCol.Text));
+            var start = origin + GetTextOffset(context, text, state.SelectionMin, multiline);
+            var end = origin + GetTextOffset(context, text, state.SelectionMin + preedit.Length, multiline);
+            var underlineY = float.Floor(start.Y + context.FontSize) - 1;
+            drawList.AddLine(new Vector2(start.X, underlineY), new Vector2(start.Y == end.Y ? end.X : inner.Max.X, underlineY), GetColorU32(GuiCol.Text));
         }
 
+        var cursor = origin + GetTextOffset(context, text, caret, multiline);
+        if (active)
+            context.PlatformImeData = new GuiPlatformImeData(true, new Vector2(cursor.X - 1, cursor.Y), context.FontSize);
+        if (active && (!context.IO.ConfigInputTextCursorBlink || (state.CursorBlink % CursorBlinkPeriod) < CursorBlinkOnFraction))
+            drawList.AddLine(new Vector2(cursor.X, cursor.Y - 1), new Vector2(cursor.X, cursor.Y + context.FontSize - 2), GetColorU32(GuiCol.Text));
+
         drawList.PopClipRect();
+    }
+
+    /// <summary>The text with the input method's composition in place of the selection, as it will be once the composition is given.</summary>
+    private static ReadOnlySpan<char> ComposePreedit(GuiInputTextState state, ReadOnlySpan<char> text, ReadOnlySpan<char> preedit)
+    {
+        var composed = state.Composed;
+        composed.Clear();
+        composed.AddRange(text[..state.SelectionMin]);
+        composed.AddRange(preedit);
+        composed.AddRange(text[state.SelectionMax..]);
+        return composed.AsSpan();
     }
 
     private static ReadOnlySpan<char> MaskText(GuiInputTextState state, ReadOnlySpan<char> text)
