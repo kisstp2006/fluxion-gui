@@ -134,6 +134,8 @@ public static partial class Gui
         drawData.Add(context.ForegroundDrawList);
         drawData.DisplayPos = Vector2.Zero;
         drawData.DisplaySize = context.IO.DisplaySize;
+        drawData.FramebufferScale = context.IO.DisplayFramebufferScale;
+        drawData.FontAtlas = context.FontAtlas;
         drawData.Valid = true;
         context.IO.MetricsRenderVertices = drawData.TotalVtxCount;
         context.IO.MetricsRenderIndices = drawData.TotalIdxCount;

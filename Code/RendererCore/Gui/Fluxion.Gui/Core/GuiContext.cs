@@ -51,6 +51,8 @@ public sealed partial class GuiContext : IDisposable
     /// <summary>The number of windows that were ever begun.</summary>
     public int WindowCount => Windows.Count;
 
+    private bool _disposed;
+
     internal bool OwnsFontAtlas { get; }
 
     internal GuiDrawListSharedData DrawListSharedData { get; } = new();
@@ -105,9 +107,16 @@ public sealed partial class GuiContext : IDisposable
 
     internal GuiInputTextCallbackData InputTextCallbackData { get; } = new();
 
-    /// <summary>Releases the windows, the draw lists and, when the context created it, the font atlas.</summary>
+    /// <summary>
+    /// Saves the settings to <see cref="GuiIO.IniFilename"/>, stops the context being current and releases the windows, the draw lists and, when
+    /// the context created it, the font atlas; <see cref="Gui.DestroyContext"/> does the same.
+    /// </summary>
     public void Dispose()
     {
+        if (_disposed)
+            return;
+        _disposed = true;
+        Gui.ContextDestroying(this);
         foreach (var window in Windows)
             window.Dispose();
         Windows.Dispose();

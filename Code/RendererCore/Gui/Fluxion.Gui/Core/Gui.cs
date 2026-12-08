@@ -32,13 +32,16 @@ public static partial class Gui
     public static void DestroyContext(GuiContext? context = null)
     {
         context ??= s_context;
-        if (context is null)
-            return;
+        context?.Dispose();
+    }
+
+    /// <summary>What destroying a context does before it releases its memory: saves the settings to their file and stops it being current.</summary>
+    internal static void ContextDestroying(GuiContext context)
+    {
         if (context.IO.IniFilename is { } file && context.SettingsLoaded)
             SaveIniSettingsToDisk(context, file);
         if (s_context == context)
             s_context = null;
-        context.Dispose();
     }
 
     /// <summary>The current context; null when there is none.</summary>

@@ -1,0 +1,27 @@
+// SPDX-License-Identifier: BSD-2-Clause
+// The vertices of Fluxion GUI's draw lists: a position in pixels of the display, a texture coordinate and an sRGB colour.
+
+attribute vec2 place : 0;
+attribute vec2 texel : 1;
+attribute vec4 tint : 2;
+
+varying vec2 uv;
+varying vec4 shade;
+
+uniform Frame : 0 {
+    // xy: from pixels to clip space; zw: where the top left of the display lands.
+    vec4 transform;
+}
+
+// The font atlas, white with the coverage as alpha, or an image of the application's.
+texture2d image : 0;
+
+vertex {
+    uv = texel;
+    shade = tint;
+    position = vec4(place * transform.xy + transform.zw, 0.0, 1.0);
+}
+
+fragment {
+    target = shade * sample(image, uv);
+}

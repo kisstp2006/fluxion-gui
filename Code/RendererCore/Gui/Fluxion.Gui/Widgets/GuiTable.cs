@@ -48,6 +48,7 @@ internal sealed class GuiTable
     public bool BackupSkipItems;
     public bool IsLayoutLocked;
     public bool CellOpen;
+    public bool RowOpen;
     public bool HasScroll;
     public int RowBgVertex = -1;
     public int HoveredColumn = -1;

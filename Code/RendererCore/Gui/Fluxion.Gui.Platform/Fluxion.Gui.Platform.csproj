@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <IsAotCompatible>true</IsAotCompatible>
+    <PackageId>Fluxion.Gui.Platform</PackageId>
+    <Version>0.1.0</Version>
+    <Description>Feeds Fluxion GUI from Fluxion Platform: keys, characters, the mouse and the gamepad into its input, and its cursor, clipboard and input method out to the window.</Description>
+    <!-- fluxion-platform: `zig build test` passes the one build.zig.zon pins; by hand, a checkout beside this one. -->
+    <FluxionPlatformRoot Condition="'$(FluxionPlatformRoot)' == ''">$(MSBuildThisFileDirectory)../../../../../fluxion-platform</FluxionPlatformRoot>
+  </PropertyGroup>
+  <ItemGroup>
+    <Using Include="System.Numerics" />
+    <ProjectReference Include="../Fluxion.Gui/Fluxion.Gui.csproj" />
+    <ProjectReference Include="$(FluxionPlatformRoot)/Code/Foundation/Platform/Managed/Fluxion.Platform/Fluxion.Platform.csproj" />
+    <InternalsVisibleTo Include="Fluxion.Gui.Tests" />
+  </ItemGroup>
+</Project>

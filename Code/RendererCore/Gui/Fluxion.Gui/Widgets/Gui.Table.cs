@@ -114,6 +114,7 @@ public static partial class Gui
             LayoutTable(context, table);
         EndTableRow(context, table);
         table.CurrentRow++;
+        table.RowOpen = true;
         (table.RowPosY, table.RowMinHeight, table.RowFlags, table.CurrentColumn) = (table.RowMaxY, minRowHeight, rowFlags, -1);
         table.RowMaxY = table.RowPosY + minRowHeight;
         var window = table.Window;

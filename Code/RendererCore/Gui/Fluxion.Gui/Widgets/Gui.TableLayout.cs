@@ -208,8 +208,9 @@ public static partial class Gui
 
     private static void EndTableRow(GuiContext context, GuiTable table)
     {
-        if (table.CurrentRow < 0)
+        if (table.CurrentRow < 0 || !table.RowOpen)
             return;
+        table.RowOpen = false;
         EndTableCell(context, table);
         var drawList = table.Window.DrawList;
         var bottom = float.Max(table.RowMaxY, table.RowPosY + table.RowMinHeight);

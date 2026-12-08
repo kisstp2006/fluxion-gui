@@ -16,11 +16,37 @@ public sealed class GuiIO
     private const float DefaultHoverDelay = 0.4f;
     private const float DefaultIniSavingRate = 5;
 
+    private const char HighSurrogateFirst = '\uD800';
+    private const char LowSurrogateFirst = '\uDC00';
+    private const int SurrogateBits = 10;
+    private const int SurrogateMask = (1 << SurrogateBits) - 1;
+    private const int SupplementaryFirst = 0x10000;
+    private const int CodepointLast = 0x10FFFF;
+
     private readonly bool[] _keysDown = new bool[(int)GuiKey.Count];
+    private readonly float[] _keysAnalog = new float[(int)GuiKey.Count];
     private string _clipboard = string.Empty;
 
-    /// <summary>Optional features such as docking.</summary>
+    /// <summary>Optional features such as docking, navigation and viewports.</summary>
     public GuiConfigFlags ConfigFlags;
+
+    /// <summary>What the backends can do; they set it when they start.</summary>
+    public GuiBackendFlags BackendFlags;
+
+    /// <summary>The name of the platform backend, for the metrics window.</summary>
+    public string? BackendPlatformName;
+
+    /// <summary>The name of the renderer, for the metrics window.</summary>
+    public string? BackendRendererName;
+
+    /// <summary>Text editing, shortcuts and word moves as on a Mac: command where control is elsewhere, option for words.</summary>
+    public bool ConfigMacOSXBehaviors = OperatingSystem.IsMacOS();
+
+    /// <summary>The UI draws the mouse cursor itself, for platforms without one.</summary>
+    public bool MouseDrawCursor;
+
+    /// <summary>Windows are only moved by dragging their title bar.</summary>
+    public bool ConfigWindowsMoveFromTitleBarOnly;
 
     /// <summary>When set, windows only dock while shift is held; otherwise holding shift prevents docking.</summary>
     public bool ConfigDockingWithShift;
@@ -36,6 +62,9 @@ public sealed class GuiIO
 
     /// <summary>The size of the display in pixels.</summary>
     public Vector2 DisplaySize;
+
+    /// <summary>The pixels of the framebuffer to a pixel of the display, 2 on a screen that packs them tight; the renderer multiplies the clip rectangles by it.</summary>
+    public Vector2 DisplayFramebufferScale = Vector2.One;
 
     /// <summary>The time since the last frame in seconds.</summary>
     public float DeltaTime = DefaultDeltaTime;
@@ -103,6 +132,15 @@ public sealed class GuiIO
     /// <summary>Hears what the UI warns about, such as a window that was begun and not ended; by default nothing does.</summary>
     public Action<string>? WarningFn { get; set; }
 
+    /// <summary>
+    /// Tells the platform where text is typed, so that an input method shows its window there, and whether one should show; by default nothing
+    /// hears it.
+    /// </summary>
+    public Action<GuiPlatformImeData>? SetPlatformImeDataFn { get; set; }
+
+    /// <summary>The mouse position that keyboard and gamepad navigation asks for when <see cref="WantSetMousePos"/> is set.</summary>
+    public bool WantSetMousePos { get; internal set; }
+
     /// <summary>True when the UI uses the mouse, because it is over a window or an item is dragged; the application should then ignore it.</summary>
     public bool WantCaptureMouse { get; internal set; }
 
@@ -149,16 +187,39 @@ public sealed class GuiIO
     /// <summary>Adds wheel movement for this frame.</summary>
     public void AddMouseWheelEvent(float horizontal, float vertical) => (MouseWheelH, MouseWheel) = (MouseWheelH + horizontal, MouseWheel + vertical);
 
-    /// <summary>Sets whether a key is held; the modifier keys also set <see cref="KeyCtrl"/>, <see cref="KeyShift"/>, <see cref="KeyAlt"/> and <see cref="KeySuper"/>.</summary>
-    public void AddKeyEvent(GuiKey key, bool down)
+    /// <summary>
+    /// Sets whether a key is held. The left and right keys of the modifiers set <see cref="KeyCtrl"/>, <see cref="KeyShift"/>, <see cref="KeyAlt"/>
+    /// and <see cref="KeySuper"/>; so do <see cref="GuiKey.ModCtrl"/> and the other modifiers, for a backend that only knows those.
+    /// </summary>
+    public void AddKeyEvent(GuiKey key, bool down) => AddKeyAnalogEvent(key, down, down ? 1 : 0);
+
+    /// <summary>Sets whether a key is held and how far, 0 to 1, for the triggers and sticks of a gamepad.</summary>
+    public void AddKeyAnalogEvent(GuiKey key, bool down, float value)
     {
-        if (key <= GuiKey.None || key >= GuiKey.Count)
+        key = key switch
+        {
+            GuiKey.ModCtrl => GuiKey.ReservedForModCtrl,
+            GuiKey.ModShift => GuiKey.ReservedForModShift,
+            GuiKey.ModAlt => GuiKey.ReservedForModAlt,
+            GuiKey.ModSuper => GuiKey.ReservedForModSuper,
+            _ => key,
+        };
+        if (!key.IsNamed())
             return;
         _keysDown[(int)key] = down;
-        KeyCtrl = _keysDown[(int)GuiKey.LeftCtrl] || _keysDown[(int)GuiKey.RightCtrl];
-        KeyShift = _keysDown[(int)GuiKey.LeftShift] || _keysDown[(int)GuiKey.RightShift];
-        KeyAlt = _keysDown[(int)GuiKey.LeftAlt] || _keysDown[(int)GuiKey.RightAlt];
-        KeySuper = _keysDown[(int)GuiKey.LeftSuper] || _keysDown[(int)GuiKey.RightSuper];
+        _keysAnalog[(int)key] = value;
+        KeyCtrl = IsKeyDown(GuiKey.LeftCtrl) || IsKeyDown(GuiKey.RightCtrl) || IsKeyDown(GuiKey.ReservedForModCtrl);
+        KeyShift = IsKeyDown(GuiKey.LeftShift) || IsKeyDown(GuiKey.RightShift) || IsKeyDown(GuiKey.ReservedForModShift);
+        KeyAlt = IsKeyDown(GuiKey.LeftAlt) || IsKeyDown(GuiKey.RightAlt) || IsKeyDown(GuiKey.ReservedForModAlt);
+        KeySuper = IsKeyDown(GuiKey.LeftSuper) || IsKeyDown(GuiKey.RightSuper) || IsKeyDown(GuiKey.ReservedForModSuper);
+    }
+
+    /// <summary>The application gained or lost the focus; losing it releases all keys and buttons.</summary>
+    public void AddFocusEvent(bool focused)
+    {
+        if (!focused)
+            ClearInputKeys();
+        AppFocusLost = !focused;
     }
 
     /// <summary>Adds a typed character; control characters other than tab and new line are ignored.</summary>
@@ -166,6 +227,22 @@ public sealed class GuiIO
     {
         if (character >= ' ' || character == '\t' || character == '\n')
             InputQueueCharacters.Add(character);
+    }
+
+    /// <summary>Adds a typed character by its code point, as two characters outside the basic plane.</summary>
+    public void AddInputCharacter(uint codepoint)
+    {
+        if (codepoint > CodepointLast)
+            return;
+        if (codepoint < SupplementaryFirst)
+        {
+            AddInputCharacter((char)codepoint);
+            return;
+        }
+
+        var offset = (int)codepoint - SupplementaryFirst;
+        InputQueueCharacters.Add((char)(HighSurrogateFirst + (offset >> SurrogateBits)));
+        InputQueueCharacters.Add((char)(LowSurrogateFirst + (offset & SurrogateMask)));
     }
 
     /// <summary>Adds typed characters.</summary>
@@ -179,13 +256,23 @@ public sealed class GuiIO
     public void ClearInputKeys()
     {
         Array.Clear(_keysDown);
+        Array.Clear(_keysAnalog);
         Array.Clear(MouseDown);
         (KeyCtrl, KeyShift, KeyAlt, KeySuper) = (false, false, false, false);
         InputQueueCharacters.Clear();
     }
 
     /// <summary>True while the key is held.</summary>
-    public bool IsKeyDown(GuiKey key) => key > GuiKey.None && key < GuiKey.Count && _keysDown[(int)key];
+    public bool IsKeyDown(GuiKey key) => key.IsNamed() && _keysDown[(int)key];
+
+    /// <summary>How far the key is held, 0 to 1.</summary>
+    public float GetKeyAnalog(GuiKey key) => key.IsNamed() ? _keysAnalog[(int)key] : 0;
+
+    /// <summary>The modifiers held, as the bits of a chord.</summary>
+    public GuiKey KeyMods => (KeyCtrl ? GuiKey.ModCtrl : 0) | (KeyShift ? GuiKey.ModShift : 0) | (KeyAlt ? GuiKey.ModAlt : 0) | (KeySuper ? GuiKey.ModSuper : 0);
+
+    /// <summary>True after the application lost the focus, until it gains it again.</summary>
+    public bool AppFocusLost { get; private set; }
 
     internal string GetClipboardText()
     {

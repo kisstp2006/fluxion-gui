@@ -31,6 +31,15 @@ public enum GuiMouseCursor
     /// <summary>Over links.</summary>
     Hand,
 
-    /// <summary>Over disabled items.</summary>
+    /// <summary>While an operation waits.</summary>
+    Wait,
+
+    /// <summary>While work goes on in the background and the UI still answers.</summary>
+    Progress,
+
+    /// <summary>Over disabled items, and where a dragged payload cannot be dropped.</summary>
     NotAllowed,
+
+    /// <summary>The number of shapes.</summary>
+    Count,
 }

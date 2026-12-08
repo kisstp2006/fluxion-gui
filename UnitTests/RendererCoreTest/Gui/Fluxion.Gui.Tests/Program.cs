@@ -63,6 +63,14 @@ internal static class Program
         ("Core", "Table", DemoTest.Table),
         ("Core", "DemoNoAllocations", DemoTest.DemoNoAllocations),
         ("Core", "DemoAllSectionsNoAllocations", DemoTest.DemoAllSectionsNoAllocations),
+        ("Widgets", "ClipperWindow", ClipperTest.Window),
+        ("Widgets", "ClipperTable", ClipperTest.Table),
+        ("Render", "Shader", RenderTest.Shader),
+        ("Render", "NothingDrawn", RenderTest.NothingDrawn),
+        ("Render", "FontUpload", RenderTest.FontUpload),
+        ("Render", "Pictures", RenderTest.Pictures),
+        ("Platform", "Events", PlatformTest.Events),
+        ("Platform", "KeyMap", PlatformTest.KeyMap),
     ];
 
     private static int Main(string[] filters)

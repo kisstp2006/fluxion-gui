@@ -29,9 +29,27 @@ while (running)
     }
     Gui.End();
     Gui.Render();
-    renderer.Draw(Gui.GetDrawData());
+    renderer.Render(Gui.GetDrawData(), new GuiRhiTarget(Surface: surface, Clear: background));
 }
 ```
+
+## Backends
+
+- **`Fluxion.Gui.Rhi`** draws the draw data over [Fluxion RHI](https://github.com/kisstp2006/fluxion-rhi): one vertex and one index buffer a frame, a scissor and a texture per command, the font atlas uploaded when it changes, all of it recorded into one command list and submitted in one call. `GuiRhiRenderer.TextureId(texture)` names a texture of the application for `Gui.Image`.
+- **`Fluxion.Gui.Platform`** feeds a context from a window of [Fluxion Platform](https://github.com/kisstp2006/fluxion-platform): keys, characters, the mouse and the gamepad into `GuiIO`, and the cursor the UI asks for, the clipboard and where text is typed for the input method out to the window.
+
+```csharp
+using var platform = Context.Create();
+var window = platform.CreateWindow(new WindowOptions { Title = "Tools" });
+using var device = Device.Open(Backend.D3D11);
+var surface = device.CreateSurface(new SurfaceDesc { NativeWindow = (nint)window.NativeHandle, Width = width, Height = height });
+using var context = Gui.CreateContext();
+using var backend = new GuiPlatformBackend(platform, window);
+using var renderer = new GuiRhiRenderer(device);
+// each frame: platform.Pump(), backend.ProcessEvent(e) for each event, backend.NewFrame(), then the UI as above
+```
+
+`Tools/Demo/Fluxion.Gui.Demo` is all of it together, and the demo window in a window of its own: `zig build demo`.
 
 ## What there is
 
@@ -50,16 +68,17 @@ Colors are a `Vector4` of red, green, blue and alpha from 0 to 1 in sRGB, as Dea
 
 ## What is coming
 
-A renderer through [Fluxion RHI](https://github.com/kisstp2006/fluxion-rhi) and a backend for [Fluxion Platform](https://github.com/kisstp2006/fluxion-platform)'s windows and input, with a demo program; then tab bars, drag and drop, keyboard and gamepad navigation, several fonts, the tools window (metrics, the id stack, a style editor) and windows that leave the main one for their own.
+Tab bars, drag and drop, keyboard and gamepad navigation, several fonts, the tools window (metrics, the id stack, a style editor) and windows that leave the main one for their own.
 
-## Tests
+## Tests and bench
 
 ```sh
 zig build test          # on .NET 10
 zig build test-aot      # compiled ahead of time with NativeAOT
+zig build bench         # frames of the UI, ahead of time [-- --out gui.json]
 ```
 
-The tests drive contexts without a renderer, with a fixed time step and the mouse and keyboard input they make up, and check where things are and what they do: ids and layout, every widget, windows, popups and menus, tables, text input, settings, docking and the draw lists. The demo window is run for hundreds of frames, which must allocate nothing.
+Zig fetches Fluxion RHI, Fluxion Shader and Fluxion Platform, builds their shared libraries and hands them to dotnet. The tests drive contexts with a fixed time step and the mouse and keyboard input they make up, and check where things are and what they do: ids and layout, every widget, windows, popups and menus, tables and the list clipper, text input, settings, docking and the draw lists. The platform backend is fed made up events; the renderer draws on a device that draws nothing and on Direct3D 11's software rasterizer, read back to the pixel. The demo window is run for hundreds of frames, which must allocate nothing.
 
 ## License
 

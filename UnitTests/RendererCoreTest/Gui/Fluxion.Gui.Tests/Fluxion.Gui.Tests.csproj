@@ -8,6 +8,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Using Include="System.Numerics" />
-    <ProjectReference Include="../../../../Code/RendererCore/Gui/Fluxion.Gui/Fluxion.Gui.csproj" />
+    <ProjectReference Include="../../../../Code/RendererCore/Gui/Fluxion.Gui.Rhi/Fluxion.Gui.Rhi.csproj" />
+    <ProjectReference Include="../../../../Code/RendererCore/Gui/Fluxion.Gui.Platform/Fluxion.Gui.Platform.csproj" />
   </ItemGroup>
 </Project>

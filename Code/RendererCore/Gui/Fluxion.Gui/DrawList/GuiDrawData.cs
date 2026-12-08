@@ -25,6 +25,12 @@ public sealed class GuiDrawData
     /// <summary>The size of the display in pixels.</summary>
     public Vector2 DisplaySize { get; set; }
 
+    /// <summary>The pixels of the framebuffer to a pixel of the display, from <see cref="GuiIO.DisplayFramebufferScale"/>.</summary>
+    public Vector2 FramebufferScale { get; set; } = Vector2.One;
+
+    /// <summary>The fonts the text was drawn with: the renderer uploads its texture again when its <see cref="GuiFontAtlas.Version"/> changes.</summary>
+    public GuiFontAtlas? FontAtlas { get; set; }
+
     /// <summary>Removes the lists and marks the data as not valid.</summary>
     public void Clear()
     {

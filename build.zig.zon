@@ -5,12 +5,32 @@
     .version = "0.1.0",
     .minimum_zig_version = "0.17.0",
     .fingerprint = 0xa4e2ee5da034a8c8,
-    .dependencies = .{},
+    .dependencies = .{
+        // For the renderer, the platform backend, their tests and the demo:
+        // the device it draws on, the shader compiler its shader goes
+        // through, and the windows and input it reads.
+        .fluxion_rhi = .{
+            .url = "git+https://github.com/kisstp2006/fluxion-rhi#59c45ea67807cf47918e7d32fe5eaab1a5052ca7",
+            .hash = "fluxion_rhi-0.3.0--pvwDxSZDAB7kGSyQldkyj0uzJbreEx7_iaKkXijawJJ",
+            .lazy = true,
+        },
+        .fluxion_shader = .{
+            .url = "git+https://github.com/kisstp2006/fluxion-shader#6eb6b8276a53df86baa0b70640d7dff78ce5441d",
+            .hash = "fluxion_shader-0.2.1-FqFMEgw0CADXGFKx6khteX9i7JPlaVX2tEozxq-N0lMX",
+            .lazy = true,
+        },
+        .fluxion_platform = .{
+            .url = "git+https://github.com/kisstp2006/fluxion-platform#44576248a79e4bf334067db64ae6ec5f56cf2e28",
+            .hash = "fluxion_platform-0.3.0-WsOjUVLqDwCLo2suJuu-W948e36_szibgdqFIjXiolIT",
+            .lazy = true,
+        },
+    },
     .paths = .{
         "build.zig",
         "build.zig.zon",
         "Code",
         "Data",
+        "Tools",
         "UnitTests",
         "README.md",
         "LICENSE",
