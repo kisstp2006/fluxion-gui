@@ -1,0 +1,19 @@
+// SPDX-License-Identifier: BSD-2-Clause
+
+.{
+    .name = .fluxion_gui,
+    .version = "0.1.0",
+    .minimum_zig_version = "0.17.0",
+    .fingerprint = 0xa4e2ee5da034a8c8,
+    .dependencies = .{},
+    .paths = .{
+        "build.zig",
+        "build.zig.zon",
+        "Code",
+        "Data",
+        "UnitTests",
+        "README.md",
+        "LICENSE",
+        "THIRD-PARTY-NOTICES.md",
+    },
+}

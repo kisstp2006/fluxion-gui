@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <IsAotCompatible>true</IsAotCompatible>
+    <PackageId>Fluxion.Gui</PackageId>
+    <Version>0.1.0</Version>
+    <Description>An immediate mode UI with an API like Dear ImGui's: windows, layout, widgets, tables and docking, declared every frame by calling functions, drawn as vertex, index and command lists for any renderer. Pure C#.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <Using Include="System.Numerics" />
+    <InternalsVisibleTo Include="Fluxion.Gui.Tests" />
+    <!-- The default font, so that a context draws text with nothing else loaded. -->
+    <EmbeddedResource Include="../../../../Data/Base/Fonts/LatoLatin-Regular.ttf" LogicalName="Fluxion.Gui.LatoLatin-Regular.ttf" Visible="false" />
+  </ItemGroup>
+</Project>

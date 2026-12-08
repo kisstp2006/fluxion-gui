@@ -1,0 +1,150 @@
+// SPDX-License-Identifier: BSD-2-Clause
+namespace Fluxion.Gui;
+
+/// <summary>A window, child window, popup or tooltip with its persistent state, its layout state and its draw list.</summary>
+internal sealed class GuiWindow : IDisposable
+{
+    public GuiWindow(GuiContext context, string name, uint id)
+    {
+        Name = name;
+        ID = id;
+        MoveId = Gui.HashString("#MOVE", id);
+        CloseId = Gui.HashString("#CLOSE", id);
+        CollapseId = Gui.HashString("#COLLAPSE", id);
+        ResizeId = Gui.HashString("#RESIZE", id);
+        ScrollXId = Gui.HashString("#SCROLLX", id);
+        ScrollYId = Gui.HashString("#SCROLLY", id);
+        DrawList = new GuiDrawList(context.DrawListSharedData, name);
+        RootWindow = this;
+        TabId = Gui.HashString("#TAB", id);
+    }
+
+    public string Name { get; }
+
+    public uint ID { get; }
+
+    public uint MoveId { get; }
+
+    public uint CloseId { get; }
+
+    public uint CollapseId { get; }
+
+    public uint ResizeId { get; }
+
+    public uint ScrollXId { get; }
+
+    public uint ScrollYId { get; }
+
+    public GuiDrawList DrawList { get; }
+
+    public GuiWindowTempData DC { get; } = new();
+
+    public GuiList<uint> IDStack { get; } = new();
+
+    public GuiList<GuiWindow> ChildWindows { get; } = new();
+
+    public GuiMap<uint, int> StateStorage { get; } = new();
+
+    public GuiWindowFlags Flags;
+    public Vector2 Pos;
+    public Vector2 Size;
+    public Vector2 SizeFull;
+    public Vector2 ContentSize;
+    public Vector2 ContentSizeIdeal;
+    public Vector2 WindowPadding;
+    public float WindowRounding;
+    public float WindowBorderSize;
+    public Vector2 Scroll;
+    public Vector2 ScrollMax;
+    public Vector2 ScrollTarget = new Vector2(float.NaN);
+    public Vector2 ScrollTargetCenterRatio;
+    public bool ScrollbarX;
+    public bool ScrollbarY;
+    public bool Active;
+    public bool WasActive;
+    public bool Appearing;
+    public bool Hidden;
+    public bool SkipItems;
+    public bool Collapsed;
+    public bool WantCollapseToggle;
+    public bool IsFallbackWindow;
+    public bool WriteAccessed;
+    public bool HasCloseButton;
+    public int HiddenFrames;
+    public int AutoFitFramesX;
+    public int AutoFitFramesY;
+    public int BeginCount;
+    public int LastFrameActive = -1;
+    public int CreatedFrame;
+    public int BeginOrderWithinFrame;
+    public float BgAlpha = -1;
+    public GuiCol ResizeGripColor = GuiCol.ResizeGrip;
+    public bool ChildHasBorder;
+    public float MenuLabelWidth;
+    public float MenuShortcutWidth;
+    public float MenuLabelWidthPrevious;
+    public float MenuShortcutWidthPrevious;
+    public GuiRect BackupClipRect;
+    public Vector2 ContentSizeExplicit;
+    public float ItemWidthDefault;
+    public float TitleBarHeight;
+    public float MenuBarHeight;
+    public uint PopupId;
+    public GuiCond SetWindowPosAllowFlags = GuiCond.Always | GuiCond.Once | GuiCond.FirstUseEver | GuiCond.Appearing;
+    public GuiCond SetWindowSizeAllowFlags = GuiCond.Always | GuiCond.Once | GuiCond.FirstUseEver | GuiCond.Appearing;
+    public GuiCond SetWindowCollapsedAllowFlags = GuiCond.Always | GuiCond.Once | GuiCond.FirstUseEver | GuiCond.Appearing;
+    public GuiRect OuterRectClipped;
+    public GuiRect InnerRect;
+    public GuiRect InnerClipRect;
+    public GuiRect WorkRect;
+    public GuiRect ClipRect;
+    public GuiRect TitleBarRect;
+    public GuiRect MenuBarRect;
+    public GuiWindow? ParentWindow;
+    public GuiWindow? ParentWindowInBeginStack;
+    public GuiWindow RootWindow;
+    public uint DockId;
+    public int DockOrder = -1;
+    public GuiDockNode? DockNode;
+    public bool DockIsActive;
+    public bool DockTabWantClose;
+    public bool IsDockHost;
+    public Vector2 SizeUndocked;
+    public uint TabId;
+    public GuiWindow? DockHostWindow;
+    public GuiRect HitTestHole;
+
+    public GuiList<GuiWindow> DockedWindows { get; } = new();
+
+    public GuiWindow RootWindowDockTree => DockIsActive && DockHostWindow is { } host ? host.RootWindowDockTree : RootWindow == this ? this : RootWindow.RootWindowDockTree;
+
+    public uint GetID(ReadOnlySpan<char> label) => Gui.HashLabel(label, IDStack.IsEmpty ? ID : IDStack.Last());
+
+    public uint GetID(int value) => Gui.HashInt(value, IDStack.IsEmpty ? ID : IDStack.Last());
+
+    public int GetStateInt(uint key, int defaultValue) => StateStorage.TryGetValue(key, out var value) ? value : defaultValue;
+
+    public bool IsChildOf(GuiWindow? potentialParent)
+    {
+        for (var window = this; window is not null; window = window.ParentWindow ?? window.ParentWindowInBeginStack)
+        {
+            if (window == potentialParent)
+                return true;
+            if (window.ParentWindow is null && (window.Flags & GuiWindowFlags.Popup) == 0)
+                return false;
+        }
+
+        return false;
+    }
+
+    public void Dispose()
+    {
+        DrawList.Dispose();
+        DC.ItemWidthStack.Dispose();
+        DC.TextWrapPosStack.Dispose();
+        IDStack.Dispose();
+        ChildWindows.Dispose();
+        DockedWindows.Dispose();
+        StateStorage.Dispose();
+    }
+}

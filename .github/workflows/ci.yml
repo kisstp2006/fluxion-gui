@@ -1,0 +1,30 @@
+# The tests for each push to main and each pull request, on Windows while the
+# engine is rewritten in C#: every widget, window, table and the docking with
+# made-up input, and the demo window allocating nothing in a frame; then all
+# of it again compiled ahead of time, as the engine ships.
+
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: mlugg/setup-zig@v2
+        with:
+          version: 0.17.1
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Test
+        run: zig build test --summary all
+      # NativeAOT links with MSVC's linker, which it finds through vswhere.
+      - name: vswhere on the path
+        run: echo "C:\Program Files (x86)\Microsoft Visual Studio\Installer" >> $env:GITHUB_PATH
+      - name: Test ahead of time
+        run: zig build test-aot --summary all
