@@ -138,6 +138,8 @@ public sealed partial class GuiContext : IDisposable
 
     internal GuiInputTextCallbackData InputTextCallbackData { get; } = new();
 
+    internal GuiDebugTools DebugTools { get; } = new();
+
     /// <summary>
     /// Saves the settings to <see cref="GuiIO.IniFilename"/>, stops the context being current and releases the windows, the draw lists and, when
     /// the context created it, the font atlas; <see cref="Gui.DestroyContext"/> does the same.
@@ -159,6 +161,7 @@ public sealed partial class GuiContext : IDisposable
         OpenPopupStack.Dispose();
         BeginPopupStack.Dispose();
         TextScratch.Dispose();
+        DebugTools.Dispose();
         ListBoxLabels.Dispose();
         TablePool.Dispose();
         TableStates.Dispose();

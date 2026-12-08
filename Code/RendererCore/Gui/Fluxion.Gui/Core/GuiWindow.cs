@@ -4,8 +4,11 @@ namespace Fluxion.Gui;
 /// <summary>A window, child window, popup or tooltip with its persistent state, its layout state and its draw list.</summary>
 internal sealed class GuiWindow : IDisposable
 {
+    private readonly GuiContext _context;
+
     public GuiWindow(GuiContext context, string name, uint id)
     {
+        _context = context;
         Name = name;
         ID = id;
         MoveId = Gui.HashString("#MOVE", id);
@@ -132,9 +135,21 @@ internal sealed class GuiWindow : IDisposable
 
     public GuiWindow RootWindowDockTree => DockIsActive && DockHostWindow is { } host ? host.RootWindowDockTree : RootWindow == this ? this : RootWindow.RootWindowDockTree;
 
-    public uint GetID(ReadOnlySpan<char> label) => Gui.HashLabel(label, IDStack.IsEmpty ? ID : IDStack.Last());
+    public uint GetID(ReadOnlySpan<char> label)
+    {
+        var id = Gui.HashLabel(label, IDStack.IsEmpty ? ID : IDStack.Last());
+        if (id == _context.DebugHookIdInfo)
+            Gui.DebugHookIdInfo(_context, this, id, GuiIdSource.String, label, 0);
+        return id;
+    }
 
-    public uint GetID(int value) => Gui.HashInt(value, IDStack.IsEmpty ? ID : IDStack.Last());
+    public uint GetID(int value)
+    {
+        var id = Gui.HashInt(value, IDStack.IsEmpty ? ID : IDStack.Last());
+        if (id == _context.DebugHookIdInfo)
+            Gui.DebugHookIdInfo(_context, this, id, GuiIdSource.Integer, default, value);
+        return id;
+    }
 
     /// <summary>An id for an item without one, from its place in the window; it changes when the item moves.</summary>
     public uint GetIDFromRectangle(GuiRect rect)
@@ -143,7 +158,10 @@ internal sealed class GuiWindow : IDisposable
         seed = Gui.HashInt((int)(rect.Min.X - Pos.X), seed);
         seed = Gui.HashInt((int)(rect.Min.Y - Pos.Y), seed);
         seed = Gui.HashInt((int)(rect.Max.X - Pos.X), seed);
-        return Gui.HashInt((int)(rect.Max.Y - Pos.Y), seed);
+        var id = Gui.HashInt((int)(rect.Max.Y - Pos.Y), seed);
+        if (id == _context.DebugHookIdInfo)
+            Gui.DebugHookIdInfo(_context, this, id, GuiIdSource.Rectangle, default, 0);
+        return id;
     }
 
     public int GetStateInt(uint key, int defaultValue) => StateStorage.TryGetValue(key, out var value) ? value : defaultValue;

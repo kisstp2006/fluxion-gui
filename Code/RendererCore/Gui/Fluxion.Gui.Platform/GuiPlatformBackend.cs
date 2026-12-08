@@ -39,6 +39,9 @@ public sealed class GuiPlatformBackend : IDisposable
         io.SetClipboardTextFn = text => _platform.ClipboardText = text;
         io.SetPlatformImeDataFn = SetImeData;
         io.PlatformOpenInShellFn = OpenInShell;
+        var (contentScale, _) = window.ContentScale;
+        if (contentScale > 0)
+            io.DisplayContentScale = contentScale;
     }
 
     /// <summary>The window the context is bound to.</summary>
@@ -105,6 +108,9 @@ public sealed class GuiPlatformBackend : IDisposable
             case EventKind.Scroll:
                 UpdateModifiers(io, platformEvent.Scroll.Mods);
                 io.AddMouseWheelEvent((float)platformEvent.Scroll.X, (float)platformEvent.Scroll.Y);
+                return true;
+            case EventKind.Scale:
+                io.DisplayContentScale = platformEvent.Scale.X;
                 return true;
             case EventKind.Focus:
                 io.AddFocusEvent(platformEvent.State.Value);

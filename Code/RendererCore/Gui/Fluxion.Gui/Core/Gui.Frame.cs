@@ -17,6 +17,9 @@ public static partial class Gui
         context.Time += io.DeltaTime;
         context.WithinFrameScope = true;
         UpdateFramerate(context);
+        if (io.ConfigDpiScaleFromDisplay && io.DisplayContentScale > 0 && io.DisplayContentScale != context.Style.FontScaleDpi)
+            SetDpiScale(context, io.DisplayContentScale);
+        context.FontAtlas.RasterizerDensity = context.Style.FontScaleDpi;
         if (!context.FontAtlas.IsBuilt || context.FontAtlas.HasRequestedGlyphs)
             context.FontAtlas.Build();
         SetupFontAndDrawData(context);
@@ -36,6 +39,7 @@ public static partial class Gui
         context.HoveredIdTimerPreviousFrame = context.HoveredId != 0 && context.HoveredId == context.HoveredIdPreviousFrame ? context.HoveredIdTimer : 0;
         context.HoveredIdTimer = context.HoveredId != 0 && context.HoveredId == context.HoveredIdPreviousFrame ? context.HoveredIdTimer + io.DeltaTime : 0;
         context.HoveredIdPreviousFrame = context.HoveredId;
+        UpdateIdStackToolQueries(context);
         context.HoveredId = 0;
         context.HoveredIdAllowOverlap = false;
         UpdateHoverDelay(context);
@@ -195,7 +199,7 @@ public static partial class Gui
         var style = context.Style;
         var font = io.FontDefault is { } chosen && chosen.ContainerAtlas == context.FontAtlas ? chosen : context.FontAtlas.Fonts[0];
         context.FontStack.Clear();
-        SetCurrentFont(context, font, font.FontSize * font.Scale * io.FontGlobalScale);
+        SetCurrentFont(context, font, DefaultFontSize(context, font));
         var shared = context.DrawListSharedData;
         shared.TexUvWhitePixel = context.FontAtlas.TexUvWhitePixel;
         shared.ClipRectFullscreen = new Vector4(0, 0, io.DisplaySize.X, io.DisplaySize.Y);

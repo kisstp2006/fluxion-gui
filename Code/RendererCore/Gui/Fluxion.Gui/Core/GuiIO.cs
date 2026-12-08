@@ -75,6 +75,15 @@ public sealed class GuiIO
     public float FontGlobalScale = 1;
 
     /// <summary>
+    /// The scale the system asks for the content of the display, 1.5 at 144 dpi on Windows; the platform backend sets it. It changes nothing by
+    /// itself, see <see cref="ConfigDpiScaleFromDisplay"/>.
+    /// </summary>
+    public float DisplayContentScale = 1;
+
+    /// <summary>When true, <see cref="Gui.NewFrame"/> scales the style and the fonts with <see cref="Gui.SetDpiScale"/> when <see cref="DisplayContentScale"/> changes.</summary>
+    public bool ConfigDpiScaleFromDisplay;
+
+    /// <summary>
     /// The text the input method is composing and has not given yet, such as a Japanese word before it is chosen; the active text field shows it at
     /// its cursor. Set it with <see cref="AddInputPreedit"/>.
     /// </summary>

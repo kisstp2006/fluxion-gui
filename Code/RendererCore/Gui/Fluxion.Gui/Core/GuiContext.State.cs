@@ -15,6 +15,9 @@ public sealed partial class GuiContext
 
     internal uint HoveredId;
     internal uint HoveredIdPreviousFrame;
+
+    /// <summary>The id the ID stack tool asks about this frame: the functions that make ids report what made it; 0 when the tool is closed.</summary>
+    internal uint DebugHookIdInfo;
     internal bool HoveredIdAllowOverlap;
     internal float HoveredIdTimer;
     internal float HoveredIdTimerPreviousFrame;

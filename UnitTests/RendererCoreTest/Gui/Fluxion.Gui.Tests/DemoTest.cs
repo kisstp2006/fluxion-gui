@@ -49,7 +49,7 @@ internal static class DemoTest
         ui.Build = () =>
         {
             GuiDemo.ShowDemoWindow(ref open);
-            GuiDemo.ShowMetricsWindow(ref open);
+            Gui.ShowMetricsWindow(ref open);
         };
         ui.IO.AddMousePosEvent(200, 200);
         ui.Frames(WarmUpFrames);

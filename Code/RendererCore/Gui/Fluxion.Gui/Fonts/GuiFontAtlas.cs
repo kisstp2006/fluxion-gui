@@ -19,12 +19,14 @@ public sealed class GuiFontAtlas : IDisposable
     private const int Padding = 1;
     private const int WhiteSize = 2;
     private const int BytesPerPixel = 4;
+    private const float MinRasterizerDensity = 0.25f;
 
     private readonly GuiList<GuiFont> _fonts = new();
     private readonly GuiList<char> _characters = new();
     private readonly GuiList<PackedGlyph> _packed = new();
     private readonly bool[] _taken = new bool[char.MaxValue + 1];
     private byte[] _coverage = [];
+    private float _rasterizerDensity = 1;
 
     /// <summary>The fonts, the first is the default font of contexts.</summary>
     public ReadOnlySpan<GuiFont> Fonts => _fonts.AsSpan();
@@ -55,6 +57,24 @@ public sealed class GuiFontAtlas : IDisposable
 
     /// <summary>Counts the builds, so that renderers know when to upload the texture again.</summary>
     public int Version { get; private set; }
+
+    /// <summary>
+    /// How many texture pixels the glyphs get per pixel of their font size: 2 rasterizes a 16 pixel font at 32 pixels, so text drawn twice as big
+    /// stays sharp; the sizes of the glyphs stay those of the font. Changing it builds the atlas again. <see cref="Gui.NewFrame"/> sets it to the
+    /// <see cref="GuiStyle.FontScaleDpi"/> of its context.
+    /// </summary>
+    public float RasterizerDensity
+    {
+        get => _rasterizerDensity;
+        set
+        {
+            var density = float.Max(value, MinRasterizerDensity);
+            if (density == _rasterizerDensity)
+                return;
+            _rasterizerDensity = density;
+            IsBuilt = false;
+        }
+    }
 
     /// <summary>
     /// Adds a font from a source at a size in pixels; 0 uses the native size of the source, or with <see cref="GuiFontConfig.MergeMode"/> the size
@@ -195,7 +215,7 @@ public sealed class GuiFontAtlas : IDisposable
         if (_taken[character])
             return 0;
         var (source, _, size) = font.Sources[sourceIndex];
-        if (!source.TryGetGlyph(character, size, out var glyph))
+        if (!source.TryGetGlyph(character, RasterSize(source, size), out var glyph))
             return 0;
         _taken[character] = true;
         _packed.Add(new PackedGlyph(font, sourceIndex, character, glyph));
@@ -223,13 +243,15 @@ public sealed class GuiFontAtlas : IDisposable
     {
         var font = packed.Font;
         var (source, config, size) = font.Sources[packed.Source];
+        var rasterSize = RasterSize(source, size);
+        var toFontPixels = size / rasterSize;
         var glyph = packed.Glyph;
         var visible = glyph.Width > 0 && glyph.Height > 0;
         if (visible)
         {
             if (_coverage.Length < glyph.Width * glyph.Height)
                 _coverage = new byte[glyph.Width * glyph.Height];
-            source.RasterizeGlyph(packed.Character, size, _coverage, glyph.Width);
+            source.RasterizeGlyph(packed.Character, rasterSize, _coverage, glyph.Width);
             for (var row = 0; row < glyph.Height; ++row)
             {
                 for (var column = 0; column < glyph.Width; ++column)
@@ -237,9 +259,10 @@ public sealed class GuiFontAtlas : IDisposable
             }
         }
 
-        var advance = float.Max(float.Min(glyph.AdvanceX, config.GlyphMaxAdvanceX), config.GlyphMinAdvanceX);
-        var left = glyph.OffsetX + config.GlyphOffset.X + ((advance - glyph.AdvanceX) * GuiDrawList.Half);
-        var top = glyph.OffsetY - source.GetAscent(size) + font.Ascent + config.GlyphOffset.Y;
+        var glyphAdvance = glyph.AdvanceX * toFontPixels;
+        var advance = float.Max(float.Min(glyphAdvance, config.GlyphMaxAdvanceX), config.GlyphMinAdvanceX);
+        var left = (glyph.OffsetX * toFontPixels) + config.GlyphOffset.X + ((advance - glyphAdvance) * GuiDrawList.Half);
+        var top = (glyph.OffsetY * toFontPixels) - source.GetAscent(size) + font.Ascent + config.GlyphOffset.Y;
         font.AddGlyph(new GuiFontGlyph
         {
             Codepoint = packed.Character,
@@ -247,14 +270,17 @@ public sealed class GuiFontAtlas : IDisposable
             AdvanceX = advance,
             X0 = left,
             Y0 = top,
-            X1 = left + glyph.Width,
-            Y1 = top + glyph.Height,
+            X1 = left + (glyph.Width * toFontPixels),
+            Y1 = top + (glyph.Height * toFontPixels),
             U0 = (float)packed.X / TexWidth,
             V0 = (float)packed.Y / TexHeight,
             U1 = (float)(packed.X + glyph.Width) / TexWidth,
             V1 = (float)(packed.Y + glyph.Height) / TexHeight,
         });
     }
+
+    /// <summary>The size the source rasterizes a font size at, with the density; a bitmap font answers with the size it has.</summary>
+    private float RasterSize(GuiFontSource source, float size) => source.GetRasterizedSize(size * _rasterizerDensity);
 
     private void SetAlpha(int column, int row, byte alpha) => TexPixelsRGBA32[(((row * TexWidth) + column) * BytesPerPixel) + BytesPerPixel - 1] = alpha;
 

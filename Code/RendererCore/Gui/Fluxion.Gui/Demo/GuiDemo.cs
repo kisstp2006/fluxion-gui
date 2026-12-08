@@ -12,9 +12,10 @@ public static partial class GuiDemo
     private const float WindowWidth = 430;
     private const float WindowHeight = 560;
     private const float MillisecondsPerSecond = 1000;
-    private const int IndicesPerTriangle = 3;
 
     private static bool s_showMetrics;
+    private static bool s_showIdStackTool;
+    private static bool s_showStyleEditor;
 
     /// <summary>Opens every section of the demo window, for example for screenshots and tests.</summary>
     public static bool ExpandAllSections { get; set; }
@@ -74,10 +75,11 @@ public static partial class GuiDemo
             ShowShortcuts();
         if (Section("Multi-select"))
             ShowMultiSelect();
+        if (Section("Style editor"))
+            Gui.ShowStyleEditor();
         Gui.End();
         ShowDockSpaceWindow();
-        if (s_showMetrics)
-            ShowMetricsWindow(ref s_showMetrics);
+        ShowToolWindows();
         if (s_showAbout)
             ShowAboutWindow(ref s_showAbout);
     }
@@ -101,21 +103,16 @@ public static partial class GuiDemo
         return false;
     }
 
-    /// <summary>A small window with the numbers of the last frame.</summary>
-    public static void ShowMetricsWindow(ref bool open)
+    private static void ShowToolWindows()
     {
-        if (!Gui.Begin("Metrics", ref open, GuiWindowFlags.AlwaysAutoResize))
-        {
-            Gui.End();
+        if (s_showMetrics)
+            Gui.ShowMetricsWindow(ref s_showMetrics);
+        if (s_showIdStackTool)
+            Gui.ShowIDStackToolWindow(ref s_showIdStackTool);
+        if (!s_showStyleEditor)
             return;
-        }
-
-        var io = Gui.GetIO();
-        Gui.Text($"{io.Framerate:F1} fps");
-        Gui.Text($"{io.MetricsRenderVertices} vertices, {io.MetricsRenderIndices / IndicesPerTriangle} triangles");
-        Gui.Text($"{io.MetricsRenderWindows} visible windows");
-        Gui.Text($"Mouse at {io.MousePos.X:F0}, {io.MousePos.Y:F0}");
-        Gui.Text($"Wants mouse: {io.WantCaptureMouse}, keyboard: {io.WantCaptureKeyboard}");
+        if (Gui.Begin("Style Editor##Demo", ref s_showStyleEditor))
+            Gui.ShowStyleEditor();
         Gui.End();
     }
 
@@ -150,8 +147,14 @@ public static partial class GuiDemo
             }
 
             Gui.MenuItem("Save", "Ctrl+S", false, false);
-            Gui.Separator();
-            Gui.MenuItem("Metrics", null, ref s_showMetrics);
+            Gui.EndMenu();
+        }
+
+        if (Gui.BeginMenu("Tools"))
+        {
+            Gui.MenuItem("Metrics/Debugger", null, ref s_showMetrics);
+            Gui.MenuItem("ID stack tool", null, ref s_showIdStackTool);
+            Gui.MenuItem("Style editor", null, ref s_showStyleEditor);
             Gui.EndMenu();
         }
 

@@ -6,7 +6,7 @@ namespace Fluxion.Gui;
 /// <see cref="ScaleAllSizes"/>; colors are sRGB from 0 to 1, see <see cref="GuiColor"/>, and are packed to bytes when they are drawn. A new style is dark, see
 /// <see cref="GuiStyleColors.SetDark"/>.
 /// </summary>
-public sealed class GuiStyle
+public sealed partial class GuiStyle
 {
     private const float DefaultWindowPadding = 8;
     private const float DefaultWindowRounding = 4;
@@ -207,6 +207,12 @@ public sealed class GuiStyle
     /// <summary>The radius of the corners where the lines of trees turn to a child node; 0 for square corners.</summary>
     public float TreeLinesRounding;
 
+    /// <summary>
+    /// Multiplies the size of every font, for displays with a high pixel density; <see cref="Gui.SetDpiScale"/> sets it with the sizes and the
+    /// density of the font atlas. <see cref="ScaleAllSizes"/> leaves it alone.
+    /// </summary>
+    public float FontScaleDpi = 1;
+
     /// <summary>The colors, indexed by <see cref="GuiCol"/>.</summary>
     public Vector4[] Colors { get; } = new Vector4[(int)GuiCol.Count];
 
@@ -227,7 +233,8 @@ public sealed class GuiStyle
             (other.SeparatorTextBorderSize, other.SeparatorTextAlign, other.SeparatorTextPadding, other.ImageBorderSize, other.MouseCursorScale, other.LogSliderDeadzone, other.ColumnsMinSpacing);
         (HoverStationaryDelay, HoverDelayShort, HoverDelayNormal, HoverFlagsForTooltipMouse, HoverFlagsForTooltipNav, DragDropTargetPadding, NavCursorThickness) =
             (other.HoverStationaryDelay, other.HoverDelayShort, other.HoverDelayNormal, other.HoverFlagsForTooltipMouse, other.HoverFlagsForTooltipNav, other.DragDropTargetPadding, other.NavCursorThickness);
-        (ColorButtonPosition, TreeLinesFlags, TreeLinesSize, TreeLinesRounding) = (other.ColorButtonPosition, other.TreeLinesFlags, other.TreeLinesSize, other.TreeLinesRounding);
+        (ColorButtonPosition, TreeLinesFlags, TreeLinesSize, TreeLinesRounding, FontScaleDpi) =
+            (other.ColorButtonPosition, other.TreeLinesFlags, other.TreeLinesSize, other.TreeLinesRounding, other.FontScaleDpi);
         other.Colors.CopyTo(Colors, 0);
     }
 
