@@ -71,6 +71,12 @@ internal static class Program
         ("Render", "Pictures", RenderTest.Pictures),
         ("Platform", "Events", PlatformTest.Events),
         ("Platform", "KeyMap", PlatformTest.KeyMap),
+        ("TabBar", "Select", TabBarTest.Select),
+        ("TabBar", "Close", TabBarTest.Close),
+        ("TabBar", "Reorder", TabBarTest.Reorder),
+        ("TabBar", "Fitting", TabBarTest.Fitting),
+        ("DragDrop", "Deliver", DragDropTest.Deliver),
+        ("DragDrop", "HoldToOpen", DragDropTest.HoldToOpen),
     ];
 
     private static int Main(string[] filters)

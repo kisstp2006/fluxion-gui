@@ -122,6 +122,16 @@ internal sealed class GuiWindow : IDisposable
 
     public uint GetID(int value) => Gui.HashInt(value, IDStack.IsEmpty ? ID : IDStack.Last());
 
+    /// <summary>An id for an item without one, from its place in the window; it changes when the item moves.</summary>
+    public uint GetIDFromRectangle(GuiRect rect)
+    {
+        var seed = IDStack.IsEmpty ? ID : IDStack.Last();
+        seed = Gui.HashInt((int)(rect.Min.X - Pos.X), seed);
+        seed = Gui.HashInt((int)(rect.Min.Y - Pos.Y), seed);
+        seed = Gui.HashInt((int)(rect.Max.X - Pos.X), seed);
+        return Gui.HashInt((int)(rect.Max.Y - Pos.Y), seed);
+    }
+
     public int GetStateInt(uint key, int defaultValue) => StateStorage.TryGetValue(key, out var value) ? value : defaultValue;
 
     public bool IsChildOf(GuiWindow? potentialParent)

@@ -55,7 +55,7 @@ public static partial class Gui
         if ((flags & GuiButtonFlags.AllowOverlap) != 0 && hovered)
             context.HoveredIdAllowOverlap = true;
         held = false;
-        var pressed = false;
+        var pressed = (flags & GuiButtonFlags.PressedOnDragDropHold) != 0 && DragDropHoldBehavior(context, window, id, ref hovered);
         if (hovered)
         {
             for (var button = 0; button < (int)GuiMouseButton.Middle + 1; ++button)
@@ -104,7 +104,7 @@ public static partial class Gui
             else
             {
                 var onClickRelease = (flags & (GuiButtonFlags.PressedOnClick | GuiButtonFlags.PressedOnDoubleClick)) == 0;
-                if (hovered && onClickRelease && (flags & GuiButtonFlags.Repeat) == 0)
+                if (hovered && onClickRelease && (flags & GuiButtonFlags.Repeat) == 0 && !context.DragDropActive)
                     pressed = true;
                 ClearActiveID();
             }

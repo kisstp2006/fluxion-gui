@@ -154,6 +154,33 @@ public enum GuiCol
     /// <summary>Dragged separators between dock nodes and table columns.</summary>
     SeparatorActive,
 
+    /// <summary>The line over the selected tab of a tab bar.</summary>
+    TabSelectedOverline,
+
+    /// <summary>The line over the selected tab of a tab bar that is not focused.</summary>
+    TabDimmedSelectedOverline,
+
+    /// <summary>The frame around an item that a dragged payload can be dropped on.</summary>
+    DragDropTarget,
+
+    /// <summary>The frame around the item keyboard or gamepad navigation is on.</summary>
+    NavCursor,
+
+    /// <summary>The frame around the window ctrl+tab is about to focus.</summary>
+    NavWindowingHighlight,
+
+    /// <summary>What dims the display while ctrl+tab picks a window.</summary>
+    NavWindowingDimBg,
+
+    /// <summary>Links, see <see cref="Gui.TextLink"/>.</summary>
+    TextLink,
+
+    /// <summary>The cursor of text fields.</summary>
+    InputTextCursor,
+
+    /// <summary>The lines that join the nodes of a tree with <see cref="GuiTreeNodeFlags.DrawLinesFull"/>.</summary>
+    TreeLines,
+
     /// <summary>The number of colors.</summary>
     Count,
 }

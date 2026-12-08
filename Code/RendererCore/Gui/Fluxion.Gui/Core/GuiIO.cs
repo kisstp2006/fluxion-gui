@@ -13,7 +13,6 @@ public sealed class GuiIO
     private const float DefaultKeyRepeatDelay = 0.275f;
     private const float DefaultKeyRepeatRate = 0.05f;
     private const float DefaultDeltaTime = 1.0f / 60;
-    private const float DefaultHoverDelay = 0.4f;
     private const float DefaultIniSavingRate = 5;
 
     private const char HighSurrogateFirst = '\uD800';
@@ -89,9 +88,6 @@ public sealed class GuiIO
 
     /// <summary>The time in seconds between repeats of a held key.</summary>
     public float KeyRepeatRate = DefaultKeyRepeatRate;
-
-    /// <summary>The time in seconds the mouse has to rest on an item for <see cref="GuiHoveredFlags.DelayNormal"/>.</summary>
-    public float HoverDelayNormal = DefaultHoverDelay;
 
     /// <summary>The cursor of text fields blinks.</summary>
     public bool ConfigInputTextCursorBlink = true;

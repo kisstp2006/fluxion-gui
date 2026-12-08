@@ -130,12 +130,17 @@ public static partial class Gui
         }
 
         var buttonFlags = (flags & GuiTreeNodeFlags.AllowOverlap) != 0 ? GuiButtonFlags.AllowOverlap : GuiButtonFlags.None;
-        buttonFlags |= (flags & GuiTreeNodeFlags.OpenOnDoubleClick) != 0 ? GuiButtonFlags.PressedOnDoubleClick | GuiButtonFlags.PressedOnClick : GuiButtonFlags.PressedOnClick;
-        var pressed = ButtonBehavior(interact, id, out var hovered, out var held, buttonFlags | GuiButtonFlags.NoHoldingActiveId);
+        var arrowHit = context.IO.MousePos.X < textPosition.X - style.ItemSpacing.X + padding.X;
+        if (!leaf)
+            buttonFlags |= GuiButtonFlags.PressedOnDragDropHold;
+        if (arrowHit && !leaf)
+            buttonFlags |= GuiButtonFlags.PressedOnClick;
+        else if ((flags & GuiTreeNodeFlags.OpenOnDoubleClick) != 0)
+            buttonFlags |= GuiButtonFlags.PressedOnDoubleClick | GuiButtonFlags.PressedOnClick;
+        var pressed = ButtonBehavior(interact, id, out var hovered, out var held, buttonFlags);
         if (pressed && !leaf)
         {
-            var arrowHit = context.IO.MousePos.X < textPosition.X - style.ItemSpacing.X + padding.X;
-            var toggle = (flags & GuiTreeNodeFlags.OpenOnArrow) == 0 || arrowHit;
+            var toggle = (flags & GuiTreeNodeFlags.OpenOnArrow) == 0 || arrowHit || context.DragDropHoldJustPressedId == id;
             if ((flags & GuiTreeNodeFlags.OpenOnDoubleClick) != 0 && !context.MouseDoubleClicked[0] && !arrowHit)
                 toggle = false;
             if (toggle)

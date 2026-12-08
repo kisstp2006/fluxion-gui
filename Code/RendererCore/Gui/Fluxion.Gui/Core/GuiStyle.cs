@@ -27,6 +27,20 @@ public sealed class GuiStyle
     private const float DefaultSafeAreaPadding = 3;
     private const float DefaultCurveTessellationTolerance = 1.25f;
     private const float DefaultCircleMaxError = 0.3f;
+    private const float DefaultDisabledAlpha = 0.6f;
+    private const float DefaultTabRounding = 4;
+    private const float DefaultTabMinWidthShrink = 80;
+    private const float DefaultTabBarOverlineSize = 2;
+    private const float DefaultSeparatorTextBorderSize = 3;
+    private const float DefaultSeparatorTextPaddingX = 20;
+    private const float DefaultSeparatorTextPaddingY = 3;
+    private const float DefaultLogSliderDeadzone = 4;
+    private const float DefaultHoverStationaryDelay = 0.15f;
+    private const float DefaultHoverDelayShort = 0.15f;
+    private const float DefaultHoverDelayNormal = 0.4f;
+    private const float DefaultColumnsMinSpacing = 6;
+    private const float DefaultDragDropTargetPadding = 3;
+    private const float DefaultNavCursorThickness = 2;
 
     /// <summary>Creates the default dark style.</summary>
     public GuiStyle() => GuiStyleColors.SetDark(this);
@@ -115,6 +129,81 @@ public sealed class GuiStyle
     /// <summary>The largest distance in pixels between a circle and the polygon that approximates it.</summary>
     public float CircleTessellationMaxError = DefaultCircleMaxError;
 
+    /// <summary>The opacity of disabled items, multiplied with <see cref="Alpha"/>.</summary>
+    public float DisabledAlpha = DefaultDisabledAlpha;
+
+    /// <summary>The radius of the top corners of tabs.</summary>
+    public float TabRounding = DefaultTabRounding;
+
+    /// <summary>The thickness of the border around tabs.</summary>
+    public float TabBorderSize;
+
+    /// <summary>The narrowest a tab shrinks to when a tab bar is too narrow for its tabs.</summary>
+    public float TabMinWidthShrink = DefaultTabMinWidthShrink;
+
+    /// <summary>The narrowest the selected tab is with a close button; 0 always shows it, a negative width never.</summary>
+    public float TabCloseButtonMinWidthSelected;
+
+    /// <summary>The narrowest the other tabs are with a close button while hovered; a negative width only shows it on the selected tab.</summary>
+    public float TabCloseButtonMinWidthUnselected;
+
+    /// <summary>The thickness of the line under a tab bar.</summary>
+    public float TabBarBorderSize = 1;
+
+    /// <summary>The thickness of the line over the selected tab when a tab bar asks for it.</summary>
+    public float TabBarOverlineSize = DefaultTabBarOverlineSize;
+
+    /// <summary>The thickness of the line of <see cref="Gui.SeparatorText"/>.</summary>
+    public float SeparatorTextBorderSize = DefaultSeparatorTextBorderSize;
+
+    /// <summary>Where the text of <see cref="Gui.SeparatorText"/> sits on its line, from 0 to 1.</summary>
+    public Vector2 SeparatorTextAlign = new(0, Gui.Half);
+
+    /// <summary>The space around the text of <see cref="Gui.SeparatorText"/>.</summary>
+    public Vector2 SeparatorTextPadding = new(DefaultSeparatorTextPaddingX, DefaultSeparatorTextPaddingY);
+
+    /// <summary>The thickness of the border of images.</summary>
+    public float ImageBorderSize;
+
+    /// <summary>The scale of the cursor the UI draws itself, see <see cref="GuiIO.MouseDrawCursor"/>.</summary>
+    public float MouseCursorScale = 1;
+
+    /// <summary>The pixels around zero of a logarithmic slider that snap to zero.</summary>
+    public float LogSliderDeadzone = DefaultLogSliderDeadzone;
+
+    /// <summary>The narrowest a column of the old columns is.</summary>
+    public float ColumnsMinSpacing = DefaultColumnsMinSpacing;
+
+    /// <summary>The seconds the mouse has to rest before <see cref="GuiHoveredFlags.Stationary"/>.</summary>
+    public float HoverStationaryDelay = DefaultHoverStationaryDelay;
+
+    /// <summary>The seconds of <see cref="GuiHoveredFlags.DelayShort"/>.</summary>
+    public float HoverDelayShort = DefaultHoverDelayShort;
+
+    /// <summary>The seconds of <see cref="GuiHoveredFlags.DelayNormal"/>.</summary>
+    public float HoverDelayNormal = DefaultHoverDelayNormal;
+
+    /// <summary>What <see cref="GuiHoveredFlags.ForTooltip"/> waits for with the mouse.</summary>
+    public GuiHoveredFlags HoverFlagsForTooltipMouse = GuiHoveredFlags.Stationary | GuiHoveredFlags.DelayShort | GuiHoveredFlags.AllowWhenDisabled;
+
+    /// <summary>What <see cref="GuiHoveredFlags.ForTooltip"/> waits for with keyboard or gamepad navigation.</summary>
+    public GuiHoveredFlags HoverFlagsForTooltipNav = GuiHoveredFlags.NoSharedDelay | GuiHoveredFlags.DelayNormal | GuiHoveredFlags.AllowWhenDisabled;
+
+    /// <summary>How far the frame around a drop target stands out from it.</summary>
+    public float DragDropTargetPadding = DefaultDragDropTargetPadding;
+
+    /// <summary>The thickness of the frame around the item navigation is on.</summary>
+    public float NavCursorThickness = DefaultNavCursorThickness;
+
+    /// <summary>Where the color button of a color edit is: <see cref="GuiDir.Right"/> or <see cref="GuiDir.Left"/>.</summary>
+    public GuiDir ColorButtonPosition = GuiDir.Right;
+
+    /// <summary>How lines join the nodes of trees, unless a node asks otherwise.</summary>
+    public GuiTreeNodeFlags TreeLinesFlags = GuiTreeNodeFlags.DrawLinesNone;
+
+    /// <summary>The thickness of the lines of trees.</summary>
+    public float TreeLinesSize = 1;
+
     /// <summary>The colors, indexed by <see cref="GuiCol"/>.</summary>
     public Vector4[] Colors { get; } = new Vector4[(int)GuiCol.Count];
 
@@ -129,6 +218,13 @@ public sealed class GuiStyle
             (other.ItemSpacing, other.ItemInnerSpacing, other.CellPadding, other.IndentSpacing, other.ScrollbarSize, other.ScrollbarRounding, other.GrabMinSize, other.GrabRounding);
         (ButtonTextAlign, SelectableTextAlign, DisplaySafeAreaPadding, AntiAliasedLines, AntiAliasedFill, CurveTessellationTol, CircleTessellationMaxError) =
             (other.ButtonTextAlign, other.SelectableTextAlign, other.DisplaySafeAreaPadding, other.AntiAliasedLines, other.AntiAliasedFill, other.CurveTessellationTol, other.CircleTessellationMaxError);
+        (DisabledAlpha, TabRounding, TabBorderSize, TabMinWidthShrink, TabCloseButtonMinWidthSelected, TabCloseButtonMinWidthUnselected, TabBarBorderSize, TabBarOverlineSize) =
+            (other.DisabledAlpha, other.TabRounding, other.TabBorderSize, other.TabMinWidthShrink, other.TabCloseButtonMinWidthSelected, other.TabCloseButtonMinWidthUnselected, other.TabBarBorderSize, other.TabBarOverlineSize);
+        (SeparatorTextBorderSize, SeparatorTextAlign, SeparatorTextPadding, ImageBorderSize, MouseCursorScale, LogSliderDeadzone, ColumnsMinSpacing) =
+            (other.SeparatorTextBorderSize, other.SeparatorTextAlign, other.SeparatorTextPadding, other.ImageBorderSize, other.MouseCursorScale, other.LogSliderDeadzone, other.ColumnsMinSpacing);
+        (HoverStationaryDelay, HoverDelayShort, HoverDelayNormal, HoverFlagsForTooltipMouse, HoverFlagsForTooltipNav, DragDropTargetPadding, NavCursorThickness) =
+            (other.HoverStationaryDelay, other.HoverDelayShort, other.HoverDelayNormal, other.HoverFlagsForTooltipMouse, other.HoverFlagsForTooltipNav, other.DragDropTargetPadding, other.NavCursorThickness);
+        (ColorButtonPosition, TreeLinesFlags, TreeLinesSize) = (other.ColorButtonPosition, other.TreeLinesFlags, other.TreeLinesSize);
         other.Colors.CopyTo(Colors, 0);
     }
 
@@ -151,6 +247,16 @@ public sealed class GuiStyle
         GrabMinSize = float.Round(GrabMinSize * factor);
         GrabRounding = float.Round(GrabRounding * factor);
         DisplaySafeAreaPadding = Round(DisplaySafeAreaPadding * factor);
+        TabRounding = float.Round(TabRounding * factor);
+        TabMinWidthShrink = float.Round(TabMinWidthShrink * factor);
+        TabCloseButtonMinWidthSelected = TabCloseButtonMinWidthSelected > 0 ? float.Round(TabCloseButtonMinWidthSelected * factor) : TabCloseButtonMinWidthSelected;
+        TabCloseButtonMinWidthUnselected = TabCloseButtonMinWidthUnselected > 0 ? float.Round(TabCloseButtonMinWidthUnselected * factor) : TabCloseButtonMinWidthUnselected;
+        TabBarOverlineSize = float.Round(TabBarOverlineSize * factor);
+        SeparatorTextPadding = Round(SeparatorTextPadding * factor);
+        LogSliderDeadzone = float.Round(LogSliderDeadzone * factor);
+        ColumnsMinSpacing = float.Round(ColumnsMinSpacing * factor);
+        DragDropTargetPadding = float.Round(DragDropTargetPadding * factor);
+        MouseCursorScale = float.Round(MouseCursorScale * factor);
     }
 
     private static Vector2 Round(Vector2 value) => new(float.Round(value.X), float.Round(value.Y));

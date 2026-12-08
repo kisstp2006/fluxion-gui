@@ -8,27 +8,63 @@ public static partial class Gui
     {
         var context = Context;
         var window = context.CurrentWindow!;
+        if (context.NavHighlightItemUnderNav && context.NavId != 0 && (flags & GuiHoveredFlags.NoNavOverride) == 0)
+        {
+            if (context.NavId != context.LastItemId || (context.DisabledStackSize > 0 && (flags & GuiHoveredFlags.AllowWhenDisabled) == 0))
+                return false;
+            if ((flags & GuiHoveredFlags.ForTooltip) != 0)
+                flags |= context.Style.HoverFlagsForTooltipNav;
+            return ApplyHoverDelay(context, window, flags);
+        }
+
         if ((context.LastItemStatus & GuiItemStatusFlags.HoveredRect) == 0)
             return false;
-        if (context.HoveredWindow != window && !(context.HoveredWindow is { } hovered && hovered.IsChildOf(window) && context.LastItemId != 0 && context.LastItemId == hovered.ID))
-            return false;
-        if (!IsWindowContentHoverable(context, context.HoveredWindow!, (flags & GuiHoveredFlags.AllowWhenBlockedByPopup) != 0))
-            return false;
+        if ((flags & GuiHoveredFlags.ForTooltip) != 0)
+            flags |= context.Style.HoverFlagsForTooltipMouse;
+        if ((flags & GuiHoveredFlags.AllowWhenOverlappedByWindow) == 0)
+        {
+            if (context.HoveredWindow != window && !(context.HoveredWindow is { } hovered && hovered.IsChildOf(window) && context.LastItemId != 0 && context.LastItemId == hovered.ID))
+                return false;
+            if (!IsWindowContentHoverable(context, context.HoveredWindow!, (flags & GuiHoveredFlags.AllowWhenBlockedByPopup) != 0))
+                return false;
+        }
+
         var id = context.LastItemId;
         if ((flags & GuiHoveredFlags.AllowWhenBlockedByActiveItem) == 0 && context.ActiveId != 0 && context.ActiveId != id && !context.ActiveIdAllowOverlap && context.ActiveId != window.MoveId)
             return false;
-        if ((flags & GuiHoveredFlags.AllowWhenOverlapped) == 0 && context.HoveredId != 0 && id != 0 && context.HoveredId != id && !context.HoveredIdAllowOverlap)
+
+        if ((flags & GuiHoveredFlags.AllowWhenOverlappedByItem) == 0 && context.HoveredId != 0 && id != 0 && context.HoveredId != id && !context.HoveredIdAllowOverlap)
             return false;
         if ((flags & GuiHoveredFlags.AllowWhenDisabled) == 0 && context.DisabledStackSize > 0)
             return false;
-        if ((flags & GuiHoveredFlags.DelayNormal) != 0)
+        return ApplyHoverDelay(context, window, flags);
+    }
+
+    /// <summary>The waits of <see cref="GuiHoveredFlags.Stationary"/>, <see cref="GuiHoveredFlags.DelayShort"/> and <see cref="GuiHoveredFlags.DelayNormal"/> for the hovered last item.</summary>
+    private static bool ApplyHoverDelay(GuiContext context, GuiWindow window, GuiHoveredFlags flags)
+    {
+        const GuiHoveredFlags waits = GuiHoveredFlags.Stationary | GuiHoveredFlags.DelayShort | GuiHoveredFlags.DelayNormal;
+        if ((flags & waits) == 0 || (flags & GuiHoveredFlags.DelayNone) != 0 && (flags & GuiHoveredFlags.Stationary) == 0)
+            return true;
+        var id = context.LastItemId;
+        var delayId = id != 0 ? id : HashInt((int)context.LastItemRect.Min.X, HashInt((int)context.LastItemRect.Min.Y, window.ID));
+        context.HoverDelayId = delayId;
+        if ((flags & GuiHoveredFlags.Stationary) != 0 && context.HoverItemUnlockedStationaryId != delayId)
         {
-            var delayId = id != 0 ? id : HashInt((int)context.LastItemRect.Min.X, HashInt((int)context.LastItemRect.Min.Y, window.ID));
-            context.HoverDelayId = delayId;
-            return context.HoverDelayIdPreviousFrame == delayId && context.HoverDelayTimer >= context.IO.HoverDelayNormal;
+            if (context.MouseStationaryTimer < context.Style.HoverStationaryDelay)
+                return false;
+            context.HoverItemUnlockedStationaryId = delayId;
         }
 
-        return true;
+        if ((flags & GuiHoveredFlags.DelayNone) != 0)
+            return true;
+        var delay = (flags & GuiHoveredFlags.DelayNormal) != 0 ? context.Style.HoverDelayNormal : (flags & GuiHoveredFlags.DelayShort) != 0 ? context.Style.HoverDelayShort : 0;
+        if ((flags & GuiHoveredFlags.NoSharedDelay) == 0 && context.HoverDelaySharedTimer > 0)
+            return true;
+        var passed = context.HoverDelayIdPreviousFrame == delayId && context.HoverDelayTimer >= delay;
+        if (passed)
+            context.HoverDelaySharedId = delayId;
+        return passed;
     }
 
     /// <summary>True while the last item is held or edited.</summary>

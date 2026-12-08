@@ -40,6 +40,9 @@ public struct GuiRect(Vector2 min, Vector2 max)
     /// <summary>True when the rectangles overlap.</summary>
     public readonly bool Overlaps(GuiRect other) => other.Min.Y < Max.Y && other.Max.Y > Min.Y && other.Min.X < Max.X && other.Max.X > Min.X;
 
+    /// <summary>The corners, for messages.</summary>
+    public override readonly string ToString() => $"({Min.X}, {Min.Y})-({Max.X}, {Max.Y})";
+
     /// <summary>Grows the rectangle to include the point.</summary>
     public void Add(Vector2 point) => (Min, Max) = (Vector2.Min(Min, point), Vector2.Max(Max, point));
 

@@ -44,6 +44,18 @@ public enum GuiTreeNodeFlags
     /// <summary>The node reaches over the whole width of the window.</summary>
     SpanFullWidth = 1 << 12,
 
+    /// <summary>No lines between the nodes of a tree.</summary>
+    DrawLinesNone = 1 << 18,
+
+    /// <summary>A vertical line from an open node down to its last child, with a short horizontal line to each child.</summary>
+    DrawLinesFull = 1 << 19,
+
+    /// <summary>A vertical line from an open node down to its last child node, with a short horizontal line to each child node.</summary>
+    DrawLinesToNodes = 1 << 20,
+
+    /// <summary>The flags that draw tree lines.</summary>
+    DrawLinesMask = DrawLinesNone | DrawLinesFull | DrawLinesToNodes,
+
     /// <summary>The flags of <see cref="Gui.CollapsingHeader(string, GuiTreeNodeFlags)"/>.</summary>
     CollapsingHeader = Framed | NoTreePushOnOpen,
 }

@@ -27,16 +27,16 @@ public static partial class Gui
         context.ActiveIdPreviousFrame = context.ActiveId;
         context.ActiveIdPreviousFrameIsAlive = context.ActiveIdIsAlive != 0;
         context.ActiveIdIsAlive = 0;
+        NewFrameDragDrop(context);
         context.ActiveIdPreviousFrameHasBeenEdited = context.ActiveIdHasBeenEditedBefore;
         context.ActiveIdHasBeenEditedThisFrame = false;
         context.ActiveIdJustActivated = false;
+        context.HoveredIdTimerPreviousFrame = context.HoveredId != 0 && context.HoveredId == context.HoveredIdPreviousFrame ? context.HoveredIdTimer : 0;
         context.HoveredIdTimer = context.HoveredId != 0 && context.HoveredId == context.HoveredIdPreviousFrame ? context.HoveredIdTimer + io.DeltaTime : 0;
         context.HoveredIdPreviousFrame = context.HoveredId;
         context.HoveredId = 0;
         context.HoveredIdAllowOverlap = false;
-        context.HoverDelayTimer = context.HoverDelayId != 0 && context.HoverDelayId == context.HoverDelayIdPreviousFrame ? context.HoverDelayTimer + io.DeltaTime : 0;
-        context.HoverDelayIdPreviousFrame = context.HoverDelayId;
-        context.HoverDelayId = 0;
+        UpdateHoverDelay(context);
         context.MouseCursor = GuiMouseCursor.Arrow;
         UpdateSettings(context);
         ProcessUndockRequest(context);
@@ -87,6 +87,7 @@ public static partial class Gui
             EndCore(context);
         }
 
+        EndFrameDragDrop(context);
         if (context.FallbackWindow is { } fallback)
         {
             if (!fallback.WriteAccessed)
@@ -222,4 +223,26 @@ public static partial class Gui
 
     private const float ScrollLines = 5;
     private const float ScrollStepFraction = 0.67f;
+
+    private const float HoverDelaySharedSeconds = 0.25f;
+
+    /// <summary>
+    /// Counts how long the same item was asked about with a hover delay, and how long the mouse rested; while the mouse moves on from an
+    /// item whose delay passed, the delay of the next one is passed at once for a moment.
+    /// </summary>
+    private static void UpdateHoverDelay(GuiContext context)
+    {
+        var io = context.IO;
+        var same = context.HoverDelayId != 0 && context.HoverDelayId == context.HoverDelayIdPreviousFrame;
+        context.HoverDelayTimer = same ? context.HoverDelayTimer + io.DeltaTime : 0;
+        if (context.HoverDelaySharedId != 0 && context.HoverDelayId != context.HoverDelaySharedId)
+            (context.HoverDelaySharedId, context.HoverDelaySharedTimer) = (0, HoverDelaySharedSeconds);
+        else if (context.HoverDelayId == 0 || !same)
+            context.HoverDelaySharedTimer = float.Max(0, context.HoverDelaySharedTimer - io.DeltaTime);
+        context.HoverDelayIdPreviousFrame = context.HoverDelayId;
+        context.HoverDelayId = 0;
+        context.MouseStationaryTimer = io.MouseDelta.LengthSquared() > 0 ? 0 : context.MouseStationaryTimer + io.DeltaTime;
+        if (context.HoverItemUnlockedStationaryId != 0 && context.HoverItemUnlockedStationaryId != context.HoverDelayIdPreviousFrame)
+            context.HoverItemUnlockedStationaryId = 0;
+    }
 }

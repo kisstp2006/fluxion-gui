@@ -45,7 +45,7 @@ public static partial class Gui
     /// <summary>Shows a tooltip with the text when the last item is hovered for a moment.</summary>
     public static void SetItemTooltip(ReadOnlySpan<char> text)
     {
-        if (IsItemHovered(GuiHoveredFlags.DelayNormal))
+        if (IsItemHovered(GuiHoveredFlags.ForTooltip))
             SetTooltip(text);
     }
 }

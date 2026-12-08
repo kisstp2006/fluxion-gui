@@ -99,9 +99,17 @@ public sealed partial class GuiContext : IDisposable
 
     internal GuiMap<uint, string> PopupNames { get; } = new();
 
+    internal GuiMap<uint, GuiTabBar> TabBars { get; } = new();
+
+    internal GuiList<GuiTabBar> CurrentTabBarStack { get; } = new();
+
+    internal GuiList<int> TabShrinkOrder { get; } = new();
+
     internal uint[] PackedColors { get; } = new uint[(int)GuiCol.Count];
 
     internal float[] FramerateHistory { get; } = new float[FramerateSamples];
+
+    internal GuiPayload DragDropPayload { get; } = new();
 
     internal GuiInputTextState InputTextState { get; } = new();
 
@@ -139,6 +147,11 @@ public sealed partial class GuiContext : IDisposable
         DockNodes.Dispose();
         DockNodeList.Dispose();
         PopupNames.Dispose();
+        foreach (var (_, tabBar) in TabBars)
+            tabBar.Dispose();
+        TabBars.Dispose();
+        CurrentTabBarStack.Dispose();
+        TabShrinkOrder.Dispose();
         InputTextState.Dispose();
         BackgroundDrawList.Dispose();
         ForegroundDrawList.Dispose();

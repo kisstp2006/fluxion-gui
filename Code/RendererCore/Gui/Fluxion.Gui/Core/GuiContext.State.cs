@@ -16,6 +16,7 @@ public sealed partial class GuiContext
     internal uint HoveredIdPreviousFrame;
     internal bool HoveredIdAllowOverlap;
     internal float HoveredIdTimer;
+    internal float HoveredIdTimerPreviousFrame;
 
     internal uint ActiveId;
     internal uint ActiveIdPreviousFrame;
@@ -63,6 +64,29 @@ public sealed partial class GuiContext
     internal uint HoverDelayId;
     internal uint HoverDelayIdPreviousFrame;
     internal float HoverDelayTimer;
+    internal uint HoverDelaySharedId;
+    internal float HoverDelaySharedTimer;
+    internal uint HoverItemUnlockedStationaryId;
+    internal float MouseStationaryTimer;
+
+    internal uint NavId;
+    internal bool NavHighlightItemUnderNav;
+
+    internal bool DragDropActive;
+    internal bool DragDropWithinSource;
+    internal bool DragDropWithinTarget;
+    internal GuiDragDropFlags DragDropSourceFlags;
+    internal int DragDropSourceFrameCount = -1;
+    internal int DragDropMouseButton = -1;
+    internal GuiRect DragDropTargetRect;
+    internal GuiRect DragDropTargetClipRect;
+    internal uint DragDropTargetId;
+    internal GuiDragDropFlags DragDropAcceptFlags;
+    internal float DragDropAcceptIdCurrRectSurface;
+    internal uint DragDropAcceptIdCurr;
+    internal uint DragDropAcceptIdPrev;
+    internal int DragDropAcceptFrameCount = -1;
+    internal uint DragDropHoldJustPressedId;
 
     internal uint FocusRequestId;
     internal uint TabFocusSourceId;
