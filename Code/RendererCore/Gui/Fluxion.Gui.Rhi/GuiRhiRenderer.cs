@@ -148,7 +148,8 @@ public sealed class GuiRhiRenderer : IDisposable
             UpdateFontTexture(atlas);
         var framebufferSize = drawData.DisplaySize * drawData.FramebufferScale;
         var (width, height) = ((uint)float.Max(framebufferSize.X, 0), (uint)float.Max(framebufferSize.Y, 0));
-        if (width == 0 || height == 0 || (!drawData.Valid && target.Clear is null))
+        // Nothing to draw and nothing to clear: no pass at all, so a closed interface costs the GPU nothing.
+        if (width == 0 || height == 0 || ((!drawData.Valid || drawData.TotalVtxCount == 0) && target.Clear is null))
         {
             Stats = default;
             return;

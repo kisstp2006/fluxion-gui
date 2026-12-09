@@ -137,7 +137,7 @@ public sealed class GuiPlatformBackend : IDisposable
         io.DeltaTime = float.Max((float)(now - _lastTime), MinimumDeltaTime);
         _lastTime = now;
         if (io.WantSetMousePos && (io.BackendFlags & GuiBackendFlags.HasSetMousePos) != 0
-            && !TryPlatform(() => _window.SetCursorPos(io.MousePos.X, io.MousePos.Y)))
+            && !TryPlatform((_window, io.MousePos), static asked => asked.Item1.SetCursorPos(asked.Item2.X, asked.Item2.Y)))
         {
             io.BackendFlags &= ~GuiBackendFlags.HasSetMousePos;
         }
@@ -244,13 +244,13 @@ public sealed class GuiPlatformBackend : IDisposable
         var shown = true;
         if (hide != _cursorHidden)
         {
-            shown = TryPlatform(() => _window.CursorMode = hide ? CursorMode.Hidden : CursorMode.Normal);
+            shown = TryPlatform((_window, hide), static asked => asked.Item1.CursorMode = asked.Item2 ? CursorMode.Hidden : CursorMode.Normal);
             _cursorHidden = hide;
         }
 
         if (shown && !hide && cursor != _shownCursor)
         {
-            shown = TryPlatform(() => _window.CursorShape = ToCursorShape(cursor));
+            shown = TryPlatform((_window, cursor), static asked => asked.Item1.CursorShape = ToCursorShape(asked.Item2));
             _shownCursor = cursor;
         }
 
@@ -258,12 +258,13 @@ public sealed class GuiPlatformBackend : IDisposable
             io.BackendFlags &= ~GuiBackendFlags.HasMouseCursors;
     }
 
-    /// <summary>Asks the window for something it may not have, such as cursors on a phone: false when it has not.</summary>
-    private static bool TryPlatform(Action ask)
+    /// <summary>Asks the window for something it may not have, such as cursors on a phone: false when it has not. What
+    /// it asks with is handed in, so a frame makes no closure.</summary>
+    private static bool TryPlatform<TAsked>(TAsked asked, Action<TAsked> ask)
     {
         try
         {
-            ask();
+            ask(asked);
             return true;
         }
         catch (PlatformException)
@@ -324,9 +325,10 @@ public sealed class GuiPlatformBackend : IDisposable
     private void SetImeData(GuiPlatformImeData data)
     {
         if (data.WantVisible != _imeData.WantVisible)
-            TryPlatform(() => _window.TextInput = data.WantVisible);
+            TryPlatform((_window, data.WantVisible), static asked => asked.Item1.TextInput = asked.Item2);
         if (data.WantVisible && (data.InputPos != _imeData.InputPos || data.InputLineHeight != _imeData.InputLineHeight))
-            TryPlatform(() => _window.SetTextInputArea((int)data.InputPos.X, (int)data.InputPos.Y, 1, (uint)float.Max(data.InputLineHeight, 1)));
+            TryPlatform((_window, data.InputPos, data.InputLineHeight),
+                static asked => asked.Item1.SetTextInputArea((int)asked.Item2.X, (int)asked.Item2.Y, 1, (uint)float.Max(asked.Item3, 1)));
         _imeData = data;
     }
 }
